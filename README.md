@@ -8,6 +8,6 @@ A responsive local portfolio recreation based on the Agne Studios Figma design. 
 npm run dev
 ```
 
-Open [http://127.0.0.1:4174](http://127.0.0.1:4174). The home view starts empty. The red line snaps to the hovered project row and disappears when the pointer leaves the list. Click a project to open its artwork; click outside a row or use the arrow keys to browse that gallery.
+Open [http://127.0.0.1:4174](http://127.0.0.1:4174). On desktop, select a project from the index to open its artwork. On phones, the index opens over the first project image. Tap a project name to switch galleries, tap the artwork to advance, and scroll below the image for project details. The arrow keys also browse the gallery.
 
 The studio name and “about” link open the About page. Click the studio name there or press Escape to return to the portfolio.

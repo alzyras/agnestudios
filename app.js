@@ -8,7 +8,13 @@ const projects = [
     firstDate: "2025-2026",
     secondDate: "2025-2026",
     description: "brand identity & visual collateral",
-    frames: ["amourlinen-1.html", "amourlinen-2.html", "amourlinen-3.html", "amourlinen-4.html", "amourlinen-5.html"],
+    frames: [
+      { file: "amourlinen-1.html", focusX: .69, lightFooter: "both" },
+      { file: "amourlinen-2.html", focusX: .20 },
+      { file: "amourlinen-3.html", focusX: .58 },
+      { file: "amourlinen-4.html", focusX: .77 },
+      { file: "amourlinen-5.html", focusX: .17 },
+    ],
   },
   {
     slug: "lamu-slenis",
@@ -16,7 +22,13 @@ const projects = [
     firstDate: "2025",
     secondDate: "2026",
     description: "digital publication design",
-    frames: ["lamu-slenis-1.html", "lamu-slenis-2.html", "lamu-slenis-3.html", "lamu-slenis-4.html", "lamu-slenis-5.html"],
+    frames: [
+      { file: "lamu-slenis-1.html", focusX: .25 },
+      { file: "lamu-slenis-2.html", focusX: .74, lightFooter: "both" },
+      { file: "lamu-slenis-3.html", focusX: .27 },
+      { file: "lamu-slenis-4.html", focusX: .325 },
+      { file: "lamu-slenis-5.html", focusX: .32 },
+    ],
   },
   {
     slug: "sadria-metals",
@@ -24,7 +36,15 @@ const projects = [
     firstDate: "2024-2025",
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
-    frames: ["sadria-metals-1.html", "sadria-metals-2.html", "sadria-metals-3.html", "sadria-metals-4.html", "sadria-metals-5.html", "sadria-metals-6.html", "sadria-metals-7.html"],
+    frames: [
+      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true },
+      { file: "sadria-metals-2.html", focusX: .79, lightFooter: "both" },
+      { file: "sadria-metals-3.html", focusX: .735, lightMenu: true, lightFooter: "both" },
+      { file: "sadria-metals-4.html", focusX: .79, lightFooter: "both" },
+      { file: "sadria-metals-5.html", focusX: .48 },
+      { file: "sadria-metals-6.html", focusX: .76 },
+      { file: "sadria-metals-7.html", focusX: .82 },
+    ],
   },
   {
     slug: "hc-andersen",
@@ -32,7 +52,12 @@ const projects = [
     firstDate: "2025",
     secondDate: "2025",
     description: "digital design & illustration",
-    frames: ["hc-andersen-1.html", "hc-andersen-2.html", "hc-andersen-3.html", "hc-andersen-4.html"],
+    frames: [
+      { file: "hc-andersen-1.html", focusX: .375, lightMenu: true, lightFooter: "right" },
+      { file: "hc-andersen-2.html", focusX: .31, lightMenu: true, lightFooter: "both" },
+      { file: "hc-andersen-3.html", focusX: .33, lightMenu: true, lightFooter: "both" },
+      { file: "hc-andersen-4.html", focusX: .46, lightMenu: true },
+    ],
   },
   {
     slug: "eddies",
@@ -40,7 +65,13 @@ const projects = [
     firstDate: "2025",
     secondDate: "2025",
     description: "brand identity & packaging",
-    frames: ["eddies-1.html", "eddies-2.html", "eddies-3.html", "eddies-4.html", "eddies-5.html"],
+    frames: [
+      { file: "eddies-1.html", focusX: .75 },
+      { file: "eddies-2.html", focusX: .74 },
+      { file: "eddies-3.html", focusX: .765 },
+      { file: "eddies-4.html", focusX: .77 },
+      { file: "eddies-5.html", focusX: .76 },
+    ],
   },
 ];
 
@@ -49,8 +80,10 @@ const list = document.querySelector("#project-list");
 const stage = document.querySelector(".stage");
 const stageArt = document.querySelector("#stage-art");
 const galleryCopy = document.querySelector("#gallery-copy");
+const projectDetails = document.querySelector("#project-details");
 const infoView = document.querySelector("#info-view");
 let activeSlug = null;
+let showingMobileHome = false;
 let frameIndex = 0;
 let returnFocus = null;
 let frameRequestId = 0;
@@ -74,12 +107,11 @@ function renderProjectList() {
         ${interactiveRows.has(index) ? 'type="button"' : ""}
         data-index="${index}"
         ${project.frames ? `data-slug="${project.slug}"` : ""}
-        ${project.firstDate !== project.secondDate ? "data-distinct-dates" : ""}
         ${interactiveRows.has(index) ? `aria-label="Select ${project.name}" aria-pressed="false"` : 'aria-disabled="true"'}>
         <span class="project-line">
           <span class="project-cell project-number">${index + 1}</span>
           <span class="project-cell project-name">${project.name}</span>
-          <span class="project-cell project-date">${project.firstDate}${project.firstDate !== project.secondDate ? `<span class="mobile-end-date">–${project.secondDate}</span>` : ""}</span>
+          <span class="project-cell project-date">${project.firstDate}</span>
           <span class="project-cell project-end">${project.secondDate}</span>
           <span class="project-cell project-description">${project.description}</span>
         </span>
@@ -125,7 +157,11 @@ function layoutFrameCopy(frame) {
   stageArt.style.setProperty("--copy-offset", `${bottom}px`);
 }
 
-function prepareFrameInteractions(frame) {
+function isMobileGallery() {
+  return getComputedStyle(stage).getPropertyValue("--mobile-gallery").trim() === "1";
+}
+
+function prepareFrameInteractions(frame, slide) {
   let frameDocument;
   try {
     frameDocument = frame.contentDocument;
@@ -138,18 +174,33 @@ function prepareFrameInteractions(frame) {
   // Browsing artwork uses repeated clicks, which must not select or drag it.
   // Parent styles cannot cross the iframe document boundary.
   const interactionStyle = frameDocument.createElement("style");
-  interactionStyle.textContent = "html, body, body * { -webkit-user-select: none !important; user-select: none !important; } img { -webkit-user-drag: none; }";
+  interactionStyle.textContent = `
+    html, body, body * { -webkit-user-select: none !important; user-select: none !important; }
+    img { -webkit-user-drag: none; }
+    /* Some exports leave the old number column outside their grouped menu. */
+    [data-mobile-crop] > p[class~="w-[7px]"] { visibility: hidden; }
+  `;
   frameDocument.head.append(interactionStyle);
   for (const image of frameDocument.images) image.draggable = false;
   frameDocument.addEventListener("dragstart", (event) => event.preventDefault());
 
   const frameWindow = frame.contentWindow;
   const background = frameWindow.getComputedStyle(root).backgroundColor;
+  // The empty GIF in a few exported mockups draws a broken-image icon in WebKit.
+  const exportedSpacer = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+  const transparentPixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
+  const spacers = root.querySelectorAll(`img[alt=""][src="${exportedSpacer}"]`);
   for (const surface of [frameDocument.documentElement, frameDocument.body, root.parentElement]) {
     surface.style.backgroundColor = background;
   }
-  // Preserve the approved full-width composition and original image proportions.
+  // Center the desktop board. On phones keep the chosen subject in the crop.
   const fit = () => {
+    const mobile = isMobileGallery();
+    root.toggleAttribute("data-mobile-crop", mobile);
+    const spacerSrc = mobile ? transparentPixel : exportedSpacer;
+    for (const spacer of spacers) {
+      if (spacer.getAttribute("src") !== spacerSrc) spacer.src = spacerSrc;
+    }
     const scale = Math.max(
       frameWindow.innerWidth / ARTBOARD.width,
       frameWindow.innerHeight / ARTBOARD.height,
@@ -158,6 +209,12 @@ function prepareFrameInteractions(frame) {
     root.style.height = `${ARTBOARD.height}px`;
     root.style.position = "absolute";
     root.style.left = "50%";
+    if (mobile) {
+      const width = ARTBOARD.width * scale;
+      const maxShift = Math.max(0, (width - frameWindow.innerWidth) / 2);
+      const shift = Math.min(maxShift, Math.max(-maxShift, (.5 - slide.focusX) * width));
+      root.style.left = `${frameWindow.innerWidth / 2 + shift}px`;
+    }
     root.style.top = "50%";
     root.style.transform = `translate(-50%, -50%) scale(${scale})`;
     root.style.transformOrigin = "center center";
@@ -302,7 +359,8 @@ function trimFrameCache() {
 }
 
 function prepareFrame(project, index) {
-  const file = project.frames[index];
+  const slide = project.frames[index];
+  const file = slide.file;
   const cached = frameCache.get(file);
   if (cached) {
     frameCache.delete(file);
@@ -318,7 +376,7 @@ function prepareFrame(project, index) {
   entry.loaded = new Promise((resolve) => {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
-      prepareFrameInteractions(frame);
+      prepareFrameInteractions(frame, slide);
       entry.copy = readFrameCopy(frame);
       await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
@@ -336,7 +394,7 @@ function prepareFrame(project, index) {
 
 function prepareNextFrame(project, index) {
   const nextIndex = (index + 1) % project.frames.length;
-  nextFile = project.frames[nextIndex];
+  nextFile = project.frames[nextIndex].file;
   const next = prepareFrame(project, nextIndex);
   next.loaded.then((ready) => {
     if (ready && next.file === nextFile) upgradeFrameImages(next, 0);
@@ -346,9 +404,11 @@ function prepareNextFrame(project, index) {
 function renderFrame(index = 0) {
   const project = activeProject();
   if (!project?.frames?.length) return;
+  showingMobileHome = false;
   frameIndex = (index + project.frames.length) % project.frames.length;
-  requestedFile = project.frames[frameIndex];
-  nextFile = project.frames[(frameIndex + 1) % project.frames.length];
+  const slide = project.frames[frameIndex];
+  requestedFile = slide.file;
+  nextFile = project.frames[(frameIndex + 1) % project.frames.length].file;
   const requestId = ++frameRequestId;
   stageArt.hidden = false;
   stageArt.setAttribute("aria-busy", "true");
@@ -364,6 +424,10 @@ function renderFrame(index = 0) {
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
+    const dates = project.firstDate === project.secondDate ? project.firstDate : `${project.firstDate}–${project.secondDate}`;
+    projectDetails.textContent = `${dates} · ${project.description}`;
+    stage.toggleAttribute("data-light-menu", Boolean(slide.lightMenu));
+    stage.dataset.lightFooter = slide.lightFooter || "";
     galleryCopy.toggleAttribute("data-copy-on-photo", entry.file === "sadria-metals-1.html");
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
     layoutFrameCopy(entry.frame);
@@ -392,9 +456,10 @@ function selectProject(project, index = 0) {
   renderFrame(index);
 }
 
-function returnToIndex() {
+function returnToIndex(focusRow = true) {
   const selectedRow = list.querySelector(`.project-row[data-slug="${activeSlug}"]`);
   activeSlug = null;
+  showingMobileHome = false;
   frameIndex = 0;
   frameRequestId += 1;
   requestedFile = nextFile = null;
@@ -408,9 +473,11 @@ function returnToIndex() {
   stageArt.style.removeProperty("--copy-height");
   galleryCopy.hidden = true;
   stage.removeAttribute("data-project");
+  stage.removeAttribute("data-light-menu");
+  stage.removeAttribute("data-light-footer");
   document.querySelectorAll(".project-row[data-slug]").forEach((row) => row.setAttribute("aria-pressed", "false"));
   list.querySelectorAll(".is-hovered").forEach((row) => row.classList.remove("is-hovered"));
-  selectedRow?.focus({ preventScroll: true });
+  if (focusRow) selectedRow?.focus({ preventScroll: true });
 }
 
 function highlightRow(row) {
@@ -475,7 +542,7 @@ list.addEventListener("click", (event) => {
 
 stageArt.addEventListener("click", (event) => {
   if (!activeSlug) return;
-  if (galleryCopy.contains(event.target) && getComputedStyle(stage).getPropertyValue("--mobile-gallery").trim() === "1") return;
+  if (isMobileGallery() && (galleryCopy.contains(event.target) || projectDetails.contains(event.target))) return;
   renderFrame(frameIndex + 1);
 });
 
@@ -533,9 +600,28 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") returnToIndex();
 });
 
+function syncHomeLayout(mobile) {
+  if (mobile && !activeSlug) {
+    selectProject(projects[0]);
+    showingMobileHome = true;
+  } else if (!mobile && showingMobileHome) {
+    returnToIndex(false);
+  }
+}
+
+let mobileLayout = isMobileGallery();
+window.addEventListener("resize", () => {
+  const mobile = isMobileGallery();
+  if (mobile === mobileLayout) return;
+  mobileLayout = mobile;
+  syncHomeLayout(mobile);
+});
+
 const preview = new URLSearchParams(location.search);
 const previewProject = projects.find((project) => project.slug === preview.get("project"));
 if (previewProject) {
   const index = Number(preview.get("frame")) - 1;
   selectProject(previewProject, Number.isInteger(index) && index >= 0 && index < previewProject.frames.length ? index : 0);
+} else {
+  syncHomeLayout(mobileLayout);
 }
