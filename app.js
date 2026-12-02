@@ -68,7 +68,6 @@ let hoverTimer = null;
 function renderProjectList() {
   stage.style.setProperty("--project-count", projects.length);
   list.innerHTML = `
-    <span class="project-marker" aria-hidden="true"></span>
     ${projects.map((project, index) => `
       <${interactiveRows.has(index) ? "button" : "div"}
         class="project-row${interactiveRows.has(index) ? " is-selectable" : ""}"
@@ -77,11 +76,13 @@ function renderProjectList() {
         ${project.frames ? `data-slug="${project.slug}"` : ""}
         ${project.firstDate !== project.secondDate ? "data-distinct-dates" : ""}
         ${interactiveRows.has(index) ? `aria-label="Select ${project.name}" aria-pressed="false"` : 'aria-disabled="true"'}>
-        <span class="project-cell project-number">${index + 1}</span>
-        <span class="project-cell project-name">${project.name}</span>
-        <span class="project-cell project-date">${project.firstDate}</span>
-        <span class="project-cell project-end">${project.secondDate}</span>
-        <span class="project-cell project-description">${project.description}</span>
+        <span class="project-line">
+          <span class="project-cell project-number">${index + 1}</span>
+          <span class="project-cell project-name">${project.name}</span>
+          <span class="project-cell project-date">${project.firstDate}${project.firstDate !== project.secondDate ? `<span class="mobile-end-date">–${project.secondDate}</span>` : ""}</span>
+          <span class="project-cell project-end">${project.secondDate}</span>
+          <span class="project-cell project-description">${project.description}</span>
+        </span>
       </${interactiveRows.has(index) ? "button" : "div"}>
     `).join("")}
   `;
@@ -198,12 +199,12 @@ function readFrameCopy(frame) {
       const type = frame.contentWindow.getComputedStyle(source);
       paragraph.style.setProperty("--copy-ink", type.color);
       paragraph.style.setProperty("--copy-size", type.fontSize);
-      paragraph.style.fontFamily = type.fontFamily;
-      paragraph.style.fontWeight = type.fontWeight;
-      paragraph.style.fontStyle = type.fontStyle;
-      paragraph.style.lineHeight = type.lineHeight === "normal"
+      paragraph.style.setProperty("--copy-family", type.fontFamily);
+      paragraph.style.setProperty("--copy-weight", type.fontWeight);
+      paragraph.style.setProperty("--copy-style", type.fontStyle);
+      paragraph.style.setProperty("--copy-leading", type.lineHeight === "normal"
         ? "normal"
-        : String(parseFloat(type.lineHeight) / parseFloat(type.fontSize));
+        : String(parseFloat(type.lineHeight) / parseFloat(type.fontSize)));
       if (source.classList.contains("credit")) {
         const inset = Number.parseFloat(source.style.left) / ARTBOARD.width * 100;
         credit.style.setProperty("--credit-inset", `${inset}vw`);
@@ -408,21 +409,16 @@ function returnToIndex() {
   galleryCopy.hidden = true;
   stage.removeAttribute("data-project");
   document.querySelectorAll(".project-row[data-slug]").forEach((row) => row.setAttribute("aria-pressed", "false"));
-  list.querySelector(".project-marker")?.classList.remove("is-visible");
   list.querySelectorAll(".is-hovered").forEach((row) => row.classList.remove("is-hovered"));
   selectedRow?.focus({ preventScroll: true });
 }
 
-function restoreProjectMarker() {
-  const marker = list.querySelector(".project-marker");
-  const row = list.querySelector(`.project-row[data-slug="${activeSlug}"]`);
+function highlightRow(row) {
   list.querySelectorAll(".project-row").forEach((item) => item.classList.toggle("is-hovered", item === row));
-  if (!marker || !row) {
-    marker?.classList.remove("is-visible");
-    return;
-  }
-  marker.style.transform = `translateY(${row.offsetTop}px)`;
-  marker.classList.add("is-visible");
+}
+
+function restoreProjectMarker() {
+  highlightRow(list.querySelector('.project-row[aria-pressed="true"]'));
 }
 
 function showProjectByRow(rowIndex) {
@@ -451,27 +447,13 @@ renderProjectList();
 
 list.addEventListener("pointermove", (event) => {
   if (event.pointerType === "touch") return;
-  const row = event.target.closest(".project-row");
-  const marker = list.querySelector(".project-marker");
-  if (!marker) return;
-  list.querySelectorAll(".project-row").forEach((item) => item.classList.toggle("is-hovered", item === row));
-  if (!row) {
-    marker.classList.remove("is-visible");
-    return;
-  }
-  marker.style.transform = `translateY(${row.offsetTop}px)`;
-  marker.classList.add("is-visible");
+  highlightRow(event.target.closest(".project-row"));
 });
 
-list.addEventListener("pointerleave", () => {
-  if (activeSlug) restoreProjectMarker();
-  else {
-    list.querySelector(".project-marker")?.classList.remove("is-visible");
-    list.querySelectorAll(".is-hovered").forEach((row) => row.classList.remove("is-hovered"));
-  }
-});
+list.addEventListener("pointerleave", restoreProjectMarker);
 
 list.addEventListener("pointerover", (event) => {
+  if (event.pointerType === "touch") return;
   clearTimeout(hoverTimer);
   const row = event.target.closest(".project-row[data-slug]");
   if (!row || row.contains(event.relatedTarget)) return;
@@ -491,8 +473,9 @@ list.addEventListener("click", (event) => {
   if (row) showProjectByRow(Number(row.dataset.index));
 });
 
-stageArt.addEventListener("click", () => {
+stageArt.addEventListener("click", (event) => {
   if (!activeSlug) return;
+  if (galleryCopy.contains(event.target) && getComputedStyle(stage).getPropertyValue("--mobile-gallery").trim() === "1") return;
   renderFrame(frameIndex + 1);
 });
 
