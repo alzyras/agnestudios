@@ -80,13 +80,14 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   margin: auto var(--gutter) 0;
   overflow-wrap: anywhere;
 }
-.gallery-description { --copy-size-reduction: 2pt; width: min(calc(100% - var(--gutter)), max(640px, 45vw)); }
+.gallery-description { width: min(calc(100% - var(--gutter)), max(640px, 45vw)); }
 .gallery-credit { padding-inline-start: max(0px, calc(var(--credit-inset, 50vw) - 50vw)); }
 .gallery-copy p {
   margin: 0;
   color: var(--copy-ink, var(--ink));
-  font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale) - var(--copy-size-reduction, 0px))/var(--copy-leading, normal) var(--copy-family, Arial);
+  font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale))/var(--copy-leading, normal) var(--copy-family, Arial);
 }
+.gallery-description p { font-size: calc(12px * var(--copy-scale, 1)); }
 .gallery-copy[data-copy-on-photo] .gallery-description { width: min(100%, 25vw); }
 .stage-art:focus { outline: none; }
 .stage-art:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
