@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261202.1";
+const GALLERY_VERSION = "20261202.2";
 
 const projects = [
   {
@@ -47,7 +47,6 @@ const projects = [
 const interactiveRows = new Set(projects.map((_, index) => index));
 const list = document.querySelector("#project-list");
 const stage = document.querySelector(".stage");
-const baseCanvas = document.querySelector("#base-canvas");
 const stageArt = document.querySelector("#stage-art");
 const galleryCopy = document.querySelector("#gallery-copy");
 const infoView = document.querySelector("#info-view");
@@ -66,11 +65,6 @@ let requestedFile = null;
 let nextFile = null;
 let hoverTimer = null;
 
-function setArtboardScale() {
-  baseCanvas.style.width = `${window.innerWidth}px`;
-  baseCanvas.style.height = `${window.innerHeight}px`;
-}
-
 function renderProjectList() {
   stage.style.setProperty("--project-count", projects.length);
   list.innerHTML = `
@@ -81,6 +75,7 @@ function renderProjectList() {
         ${interactiveRows.has(index) ? 'type="button"' : ""}
         data-index="${index}"
         ${project.frames ? `data-slug="${project.slug}"` : ""}
+        ${project.firstDate !== project.secondDate ? "data-distinct-dates" : ""}
         ${interactiveRows.has(index) ? `aria-label="Select ${project.name}" aria-pressed="false"` : 'aria-disabled="true"'}>
         <span class="project-cell project-number">${index + 1}</span>
         <span class="project-cell project-name">${project.name}</span>
@@ -144,21 +139,20 @@ function prepareFrameInteractions(frame) {
   };
 
   fit();
-  const scale = Number(root.dataset.frameScale);
-  const rootRect = root.getBoundingClientRect();
-  const menuTops = [14.78, 48.69, 67.69, 86.69, 105.69, 124.69, 143.69, 162.69];
-  for (const paragraph of frameDocument.querySelectorAll("p")) {
-    const logicalTop = (paragraph.getBoundingClientRect().top - rootRect.top) / scale;
-    if (menuTops.some((top) => Math.abs(logicalTop - top) < 2.5)) paragraph.style.visibility = "hidden";
-  }
-  for (const element of frameDocument.querySelectorAll("div")) {
-    const style = frameWindow.getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    if (
-      style.backgroundColor === "rgb(113, 11, 11)"
-      && rect.width / scale > 1200
-      && rect.height / scale < 20
-    ) element.style.visibility = "hidden";
+  const groupedMenu = root.querySelector(":scope > .table")
+    || root.querySelector(":scope > div > [data-project-row]")?.parentElement;
+  if (groupedMenu) {
+    groupedMenu.style.display = "none";
+  } else {
+    // Older exports place menu labels directly on the artboard. Nested text is artwork.
+    const scale = Number(root.dataset.frameScale);
+    const rootTop = root.getBoundingClientRect().top;
+    const menuTops = [14.78, 48.69, 67.69, 86.69, 105.69, 124.69, 143.69, 162.69];
+    for (const paragraph of root.querySelectorAll(":scope > p, :scope > [data-project-row] > p")) {
+      const logicalTop = (paragraph.getBoundingClientRect().top - rootTop) / scale;
+      if (menuTops.some((top) => Math.abs(logicalTop - top) < 2.5)) paragraph.style.visibility = "hidden";
+    }
+    root.querySelector(':scope > div[class~="bg-[#710b0b]"][class~="w-[1472px]"]')?.setAttribute("hidden", "");
   }
   frameWindow.addEventListener("resize", fit);
   frameWindow.visualViewport?.addEventListener("resize", fit);
@@ -266,9 +260,13 @@ function prepareFrame(project, index) {
       if (frameCache.get(file) !== entry) return resolve(false);
       prepareFrameInteractions(frame);
       const frameDocument = frame.contentDocument;
-      const copy = frameDocument.querySelector("[data-project-copy]");
-      entry.copy = copy?.textContent.trim() || "";
-      copy?.remove();
+      entry.copy = Array.from(frameDocument.querySelectorAll("[data-project-copy]"), (source) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = source.textContent.trim();
+        paragraph.classList.toggle("gallery-credit", source.dataset.projectCopy === "credit");
+        source.remove();
+        return paragraph;
+      });
       await Promise.all([...frameDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
       entry.ready = true;
@@ -311,9 +309,8 @@ function renderFrame(index = 0) {
     visibleEntry = entry;
     entry.frame.classList.add("is-ready");
     entry.frame.removeAttribute("aria-hidden");
-    galleryCopy.textContent = entry.copy;
-    galleryCopy.hidden = !entry.copy;
-    galleryCopy.scrollTop = 0;
+    galleryCopy.replaceChildren(...entry.copy);
+    galleryCopy.hidden = entry.copy.length === 0;
     stageArt.style.backgroundColor = entry.frame.dataset.background;
     // HC Andersen's original menu is white on the purple background.
     stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");
@@ -393,7 +390,6 @@ function closeInfo() {
 }
 
 renderProjectList();
-setArtboardScale();
 
 list.addEventListener("pointermove", (event) => {
   if (event.pointerType === "touch") return;
@@ -471,8 +467,6 @@ document.querySelector("#studio-link").addEventListener("click", openInfo);
 document.querySelector("#about-link").addEventListener("click", openInfo);
 document.querySelector("#info-view [data-home]").addEventListener("click", closeInfo);
 
-window.addEventListener("resize", setArtboardScale);
-window.visualViewport?.addEventListener("resize", setArtboardScale);
 window.addEventListener("keydown", (event) => {
   if (!infoView.hidden && event.key === "Escape") {
     closeInfo();

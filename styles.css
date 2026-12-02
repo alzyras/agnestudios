@@ -13,8 +13,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { width: 100%; height: 100%; min-width: 320px; min-height: 100%; margin: 0; background: var(--paper); }
-body { overflow: hidden; color: var(--ink); }
+html, body { width: 100%; height: 100%; margin: 0; background: var(--paper); }
+body { overflow-x: hidden; color: var(--ink); }
 body.is-view-open { overflow: hidden; }
 button, a { color: inherit; font: inherit; }
 button { border: 0; padding: 0; background: none; cursor: pointer; }
@@ -26,12 +26,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 .stage {
   --project-list-top: 48.69px;
   --project-row-height: 19px;
+  --project-list-bottom: calc(var(--project-list-top) + var(--project-count) * var(--project-row-height));
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 100vh;
-  min-height: 100dvh;
   overflow: hidden;
   background: #fff;
 }
@@ -49,14 +45,25 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 }
 .stage[data-project] .base-canvas { background: transparent; color: var(--gallery-ink, var(--ink)); }
 
-.stage-art { position: absolute; z-index: 2; inset: 0; overflow: hidden; background: #fff; }
+.stage-art {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: calc(var(--project-list-bottom) + var(--gutter)) var(--gutter);
+  overflow: hidden;
+  background: #fff;
+}
 .stage-art[hidden] { display: block !important; visibility: hidden; }
 .project-frame {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   border: 0;
   opacity: 0;
   background: transparent;
@@ -64,20 +71,19 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 }
 .project-frame.is-ready { opacity: 1; }
 .gallery-copy {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  bottom: var(--gutter);
-  left: var(--gutter);
   width: min(516px, calc(50% - 2 * var(--gutter)));
-  max-height: calc(100% - var(--project-list-top) - var(--project-count) * var(--project-row-height) - 2 * var(--gutter));
-  margin: 0;
+  margin: auto 0 0 var(--gutter);
   padding: 8px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--paper);
+  overflow-wrap: anywhere;
+  background: inherit;
   color: #0d1110;
   font: 400 12px/15px Arial, Helvetica, sans-serif;
 }
+.gallery-copy p { margin: 0; }
+.gallery-copy p + p { margin-top: 6px; }
+.gallery-copy .gallery-credit { font-size: 11px; }
 .stage-art:focus { outline: none; }
 .stage-art:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
 
@@ -86,7 +92,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   top: 14.78px;
   left: 20px;
   z-index: 5;
-  width: calc(100vw - 40px);
+  width: calc(100% - 2 * var(--gutter));
   height: 14px;
   pointer-events: none;
   font: 400 12px/14px Arial, Helvetica, sans-serif;
@@ -101,7 +107,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   top: var(--project-list-top);
   left: 20px;
   z-index: 4;
-  width: calc(100vw - 40px);
+  width: calc(100% - 2 * var(--gutter));
   pointer-events: auto;
   font: 400 12px/14px Arial, Helvetica, sans-serif;
 }
@@ -202,10 +208,13 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 
 @media (max-width: 600px) {
   .stage { --project-row-height: 40px; }
-  .project-row { grid-template-columns: 24px 100px 72px minmax(0, 1fr); }
+  .project-row { grid-template-columns: 20px minmax(0, 29fr) minmax(0, 26fr) minmax(0, 45fr); }
+  .project-name, .project-date, .project-description { white-space: normal; overflow-wrap: anywhere; }
+  .project-date { grid-area: 1 / 3; }
   .project-end { display: none; }
+  .project-row[data-distinct-dates] .project-end { display: block; grid-area: 1 / 3; margin-top: 14px; }
   .project-marker { height: 38px; }
-  .project-description { font-size: 10px; line-height: 12px; }
+  .project-description { grid-area: 1 / 4; font-size: 10px; line-height: 12px; }
 }
 
 @media (max-width: 700px), (max-height: 440px) {
