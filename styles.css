@@ -80,12 +80,12 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   margin: auto var(--gutter) 0;
   overflow-wrap: anywhere;
 }
-.gallery-description { width: min(calc(100% - var(--gutter)), max(640px, 45vw)); }
+.gallery-description { --copy-size-reduction: 2pt; width: min(calc(100% - var(--gutter)), max(640px, 45vw)); }
 .gallery-credit { padding-inline-start: max(0px, calc(var(--credit-inset, 50vw) - 50vw)); }
 .gallery-copy p {
   margin: 0;
   color: var(--copy-ink, var(--ink));
-  font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale))/var(--copy-leading, normal) var(--copy-family, Arial);
+  font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale) - var(--copy-size-reduction, 0px))/var(--copy-leading, normal) var(--copy-family, Arial);
 }
 .gallery-copy[data-copy-on-photo] .gallery-description { width: min(100%, 25vw); }
 .stage-art:focus { outline: none; }
@@ -166,22 +166,21 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   white-space: nowrap;
   clip-path: inset(50%);
 }
-.about-header { position: relative; min-height: 24px; font: 400 12px/14px Arial, Helvetica, sans-serif; }
-.about-header .wordmark { position: static; text-align: left; }
+.about-header { position: relative; min-height: 24px; }
+.about-header .wordmark { position: static; height: auto; font: inherit; text-align: left; }
 .about-current { position: absolute; top: 0; left: max(90px, calc(8.333vw - 2px)); }
 .about-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; min-height: calc(100svh - 68px); }
 .about-left { display: flex; flex-direction: column; min-width: 0; }
-.about-contact { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 3px 0; margin: 6px 0 0; font-size: 12px; line-height: 1.25; font-style: normal; }
+.about-contact { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 3px 0; margin: 6px 0 0; font: inherit; }
 .about-contact a { min-width: 0; overflow-wrap: anywhere; }
 .about-contact a:hover, .about-cta a:hover { text-decoration: underline; text-underline-offset: 2px; }
-.about-portrait { display: flex; align-items: flex-end; gap: 18px; padding-left: 3px; margin: auto 0 0; }
+.about-portrait { display: flex; align-items: flex-end; padding-left: 3px; margin: auto 0 0; }
 .about-portrait-image {
   flex: 0 0 min(59.85%, 436px);
   width: min(59.85%, 436px);
-  background: url("./assets/about/about-reference.png") 16.2% 84.2% / 432% 200% no-repeat;
-  aspect-ratio: 600 / 837;
+  display: block;
+  height: auto;
 }
-.about-portrait figcaption { margin: 0 0 2px; font-size: 11px; line-height: 1.25; }
 .about-content { max-width: 590px; min-width: 0; padding-top: 5px; }
 .about-biography p { margin: 0 0 12px; }
 .about-biography p:first-child { margin-bottom: 13px; }
@@ -190,10 +189,10 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 .about-biography p:last-child { margin-bottom: 0; }
 .about-cta a { text-decoration: none; }
 .about-services { margin-top: 33px; }
-.about-services h2, .service-category h3 { margin: 0; color: #898785; font: italic 400 12px/1.1 Georgia, "Times New Roman", serif; }
+.about-services h2, .service-category h3 { margin: 0; color: #898785; font: inherit; }
 .about-services h2 { margin-bottom: 4px; }
 .service-category + .service-category { margin-top: 1.5px; }
-.service-category ul { margin: 0; padding: 0; list-style: none; line-height: 1.15; }
+.service-category ul { margin: 0; padding: 0; list-style: none; }
 
 @media (max-width: 900px) {
   .stage { --project-row-height: 32px; }
@@ -297,8 +296,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 
 @media (max-width: 700px) {
   .about-page { padding: 0 clamp(12px, 4vw, 20px) 32px; font-size: 13px; line-height: 1.4; }
-  .about-header { display: flex; align-items: center; gap: 24px; min-height: 44px; font: 400 13px/17px Arial, Helvetica, sans-serif; }
-  .about-header .wordmark { height: 44px; font: inherit; }
+  .about-header { display: flex; align-items: center; gap: 24px; min-height: 44px; }
+  .about-header .wordmark { height: 44px; }
   .about-current { position: static; }
   .about-layout { grid-template-columns: 1fr; min-height: 0; }
   .about-left { display: contents; }
@@ -309,7 +308,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .service-category + .service-category { margin-top: 5px; }
   .about-portrait { grid-row: 3; display: block; margin: 36px 0 0; padding-left: 0; }
   .about-portrait-image { width: 100%; max-width: 440px; }
-  .about-portrait figcaption { margin-top: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
