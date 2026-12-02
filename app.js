@@ -80,7 +80,6 @@ const list = document.querySelector("#project-list");
 const stage = document.querySelector(".stage");
 const stageArt = document.querySelector("#stage-art");
 const galleryCopy = document.querySelector("#gallery-copy");
-const projectDetails = document.querySelector("#project-details");
 const infoView = document.querySelector("#info-view");
 let activeSlug = null;
 let showingMobileHome = false;
@@ -106,14 +105,15 @@ function renderProjectList() {
         class="project-row${interactiveRows.has(index) ? " is-selectable" : ""}"
         ${interactiveRows.has(index) ? 'type="button"' : ""}
         data-index="${index}"
+        aria-describedby="date-${project.slug} service-${project.slug}"
         ${project.frames ? `data-slug="${project.slug}"` : ""}
         ${interactiveRows.has(index) ? `aria-label="Select ${project.name}" aria-pressed="false"` : 'aria-disabled="true"'}>
         <span class="project-line">
           <span class="project-cell project-number">${index + 1}</span>
           <span class="project-cell project-name">${project.name}</span>
-          <span class="project-cell project-date">${project.firstDate}</span>
+          <span id="date-${project.slug}" class="project-cell project-date">${project.firstDate}${project.firstDate !== project.secondDate ? `<span class="mobile-date-end">–${project.secondDate}</span>` : ""}</span>
           <span class="project-cell project-end">${project.secondDate}</span>
-          <span class="project-cell project-description">${project.description}</span>
+          <span id="service-${project.slug}" class="project-cell project-description">${project.description}</span>
         </span>
       </${interactiveRows.has(index) ? "button" : "div"}>
     `).join("")}
@@ -424,8 +424,6 @@ function renderFrame(index = 0) {
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
-    const dates = project.firstDate === project.secondDate ? project.firstDate : `${project.firstDate}–${project.secondDate}`;
-    projectDetails.textContent = `${dates} · ${project.description}`;
     stage.toggleAttribute("data-light-menu", Boolean(slide.lightMenu));
     stage.dataset.lightFooter = slide.lightFooter || "";
     galleryCopy.toggleAttribute("data-copy-on-photo", entry.file === "sadria-metals-1.html");
@@ -542,7 +540,7 @@ list.addEventListener("click", (event) => {
 
 stageArt.addEventListener("click", (event) => {
   if (!activeSlug) return;
-  if (isMobileGallery() && (galleryCopy.contains(event.target) || projectDetails.contains(event.target))) return;
+  if (isMobileGallery() && galleryCopy.contains(event.target)) return;
   renderFrame(frameIndex + 1);
 });
 

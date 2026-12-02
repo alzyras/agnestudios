@@ -136,7 +136,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   width: 100%;
 }
 .project-row.is-hovered .project-line { color: #fff; background: var(--active); }
-.project-details { display: none; }
+.mobile-date-end { display: none; }
 .project-row.is-selectable { cursor: pointer; }
 .project-cell { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .project-name, .project-date, .project-end, .project-description { padding-left: 0; }
@@ -261,16 +261,29 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     --label-shadow: white;
   }
   .masthead .about-link { text-align: right; }
-  .project-list { top: max(var(--gutter), env(safe-area-inset-top)); }
-  .project-row { height: 24px; align-items: center; color: var(--mobile-menu-ink, var(--ink)); font: inherit; }
-  .project-line { grid-template-columns: 1.7em minmax(0, 1fr); }
+  .project-list {
+    top: max(var(--gutter), env(safe-area-inset-top));
+    container-type: inline-size;
+  }
+  .project-row {
+    height: 24px;
+    align-items: center;
+    color: var(--mobile-menu-ink, var(--ink));
+    font: inherit;
+    font-size: min(13px, 3.2vw);
+    font-size: min(13px, 3.54cqi);
+    line-height: 1.3;
+  }
+  .project-line { grid-template-columns: 4% 23.25% 19% minmax(0, 1fr); }
+  .project-description { white-space: nowrap; }
+  .mobile-date-end { display: inline; }
   .project-row:not(.is-hovered) .project-line { --label-shadow: var(--menu-shadow, white); }
   .masthead button, .project-row:not(.is-hovered) .project-line {
     paint-order: stroke fill;
     -webkit-text-stroke: .8px var(--label-shadow);
     text-shadow: 0 0 1px var(--label-shadow), 0 0 3px var(--label-shadow), 0 0 4px var(--label-shadow);
   }
-  .project-date, .project-end, .project-description { display: none; }
+  .project-end { display: none; }
   .stage-art, .stage-art[data-has-copy] {
     --copy-stacked: 1;
     min-height: var(--hero-height);
@@ -280,21 +293,14 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     height: var(--hero-height);
   }
   .stage-art .project-frame.is-ready { position: relative; order: -1; }
-  .project-details {
-    display: block;
-    margin: 0 var(--gutter);
-    padding-block: 16px;
-    color: var(--ink);
-    font: var(--mobile-type);
-  }
   .gallery-copy {
     display: block;
-    margin: 0 var(--gutter) max(20px, env(safe-area-inset-bottom));
+    margin: 16px var(--gutter) max(20px, env(safe-area-inset-bottom));
   }
   .gallery-description, .gallery-copy[data-copy-on-photo] .gallery-description { width: auto; max-width: 68ch; }
   .gallery-credit { margin-top: .75em; padding: 0; }
   .gallery-copy p { color: var(--ink); font: var(--mobile-type); line-height: 1.4; }
-  .project-details, .gallery-copy, .gallery-copy * { -webkit-user-select: text; user-select: text; }
+  .gallery-copy, .gallery-copy * { -webkit-user-select: text; user-select: text; }
 }
 
 @media (max-width: 700px) {
