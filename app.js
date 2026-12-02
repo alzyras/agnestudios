@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261202.2";
+const GALLERY_VERSION = "20261202.3";
 
 const projects = [
   {
@@ -98,6 +98,32 @@ function frameRoot(frameDocument) {
     || frameDocument.querySelector("#canvas > #board");
 }
 
+function layoutFrameCopy(frame) {
+  const scale = Number(frameRoot(frame.contentDocument)?.dataset.frameScale) || 1;
+  galleryCopy.style.setProperty("--copy-scale", Math.max(1, scale));
+  stageArt.style.setProperty("--copy-height", `${galleryCopy.offsetHeight}px`);
+  const boundary = frame.contentDocument.querySelector("[data-copy-boundary]");
+  const artwork = boundary?.closest("[data-fit-copy]");
+  const gap = 12;
+  if (artwork) {
+    artwork.style.removeProperty("transform");
+    const layout = getComputedStyle(stageArt);
+    if (layout.getPropertyValue("--copy-stacked") !== "1") {
+      const art = boundary.getBoundingClientRect();
+      const availableBottom = frame.clientHeight - galleryCopy.offsetHeight - parseFloat(layout.paddingBottom) - gap;
+      const scaleToFit = Math.min(1, Math.max(.7, (availableBottom - art.top) / art.height));
+      if (scaleToFit < 1) {
+        const transform = frame.contentWindow.getComputedStyle(artwork).transform;
+        const origin = (art.top - artwork.getBoundingClientRect().top) / scale;
+        artwork.style.transformOrigin = `center ${origin}px`;
+        artwork.style.transform = `${transform === "none" ? "" : transform} scale(${scaleToFit})`;
+      }
+    }
+  }
+  const bottom = boundary ? Math.min(frame.clientHeight, boundary.getBoundingClientRect().bottom + gap) : 0;
+  stageArt.style.setProperty("--copy-offset", `${bottom}px`);
+}
+
 function prepareFrameInteractions(frame) {
   let frameDocument;
   try {
@@ -121,7 +147,6 @@ function prepareFrameInteractions(frame) {
   for (const surface of [frameDocument.documentElement, frameDocument.body, root.parentElement]) {
     surface.style.backgroundColor = background;
   }
-  frame.dataset.background = background;
   // Preserve the approved full-width composition and original image proportions.
   const fit = () => {
     const scale = Math.max(
@@ -136,6 +161,7 @@ function prepareFrameInteractions(frame) {
     root.style.transform = `translate(-50%, -50%) scale(${scale})`;
     root.style.transformOrigin = "center center";
     root.dataset.frameScale = String(scale);
+    if (visibleEntry?.frame === frame) layoutFrameCopy(frame);
   };
 
   fit();
@@ -156,6 +182,39 @@ function prepareFrameInteractions(frame) {
   }
   frameWindow.addEventListener("resize", fit);
   frameWindow.visualViewport?.addEventListener("resize", fit);
+}
+
+function readFrameCopy(frame) {
+  const description = document.createElement("div");
+  description.className = "gallery-description";
+  const credit = document.createElement("div");
+  credit.className = "gallery-credit";
+
+  for (const block of frame.contentDocument.querySelectorAll("[data-project-copy]")) {
+    const paragraphs = block.matches("p") ? [block] : block.querySelectorAll("p");
+    for (const source of paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = source.textContent.trim();
+      const type = frame.contentWindow.getComputedStyle(source);
+      paragraph.style.setProperty("--copy-ink", type.color);
+      paragraph.style.setProperty("--copy-size", type.fontSize);
+      paragraph.style.fontFamily = type.fontFamily;
+      paragraph.style.fontWeight = type.fontWeight;
+      paragraph.style.fontStyle = type.fontStyle;
+      paragraph.style.lineHeight = type.lineHeight === "normal"
+        ? "normal"
+        : String(parseFloat(type.lineHeight) / parseFloat(type.fontSize));
+      if (source.classList.contains("credit")) {
+        const inset = Number.parseFloat(source.style.left) / ARTBOARD.width * 100;
+        credit.style.setProperty("--credit-inset", `${inset}vw`);
+        credit.append(paragraph);
+      } else {
+        description.append(paragraph);
+      }
+    }
+    block.remove();
+  }
+  return [description, credit].filter((block) => block.childElementCount > 0);
 }
 
 function pumpImageQueue() {
@@ -259,15 +318,8 @@ function prepareFrame(project, index) {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
       prepareFrameInteractions(frame);
-      const frameDocument = frame.contentDocument;
-      entry.copy = Array.from(frameDocument.querySelectorAll("[data-project-copy]"), (source) => {
-        const paragraph = document.createElement("p");
-        paragraph.textContent = source.textContent.trim();
-        paragraph.classList.toggle("gallery-credit", source.dataset.projectCopy === "credit");
-        source.remove();
-        return paragraph;
-      });
-      await Promise.all([...frameDocument.images].map((image) => image.decode().catch(() => {})));
+      entry.copy = readFrameCopy(frame);
+      await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
       entry.ready = true;
       frame.dataset.prepared = "true";
@@ -311,7 +363,9 @@ function renderFrame(index = 0) {
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
-    stageArt.style.backgroundColor = entry.frame.dataset.background;
+    galleryCopy.toggleAttribute("data-copy-on-photo", entry.file === "sadria-metals-1.html");
+    stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
+    layoutFrameCopy(entry.frame);
     // HC Andersen's original menu is white on the purple background.
     stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");
     stageArt.setAttribute("aria-busy", "false");
@@ -325,7 +379,7 @@ function renderFrame(index = 0) {
   else entry.loaded.then((ready) => { if (ready) show(); });
 }
 
-function selectProject(project) {
+function selectProject(project, index = 0) {
   if (!project?.frames) return;
   activeSlug = project.slug;
   frameIndex = 0;
@@ -334,8 +388,7 @@ function selectProject(project) {
     row.setAttribute("aria-pressed", String(row.dataset.slug === project.slug));
   });
   restoreProjectMarker();
-  renderFrame(0);
-  stageArt.focus({ preventScroll: true });
+  renderFrame(index);
 }
 
 function returnToIndex() {
@@ -349,6 +402,10 @@ function returnToIndex() {
   visibleEntry = null;
   stage.style.removeProperty("--gallery-ink");
   stageArt.hidden = true;
+  stageArt.removeAttribute("data-has-copy");
+  stageArt.style.removeProperty("--copy-offset");
+  stageArt.style.removeProperty("--copy-height");
+  galleryCopy.hidden = true;
   stage.removeAttribute("data-project");
   document.querySelectorAll(".project-row[data-slug]").forEach((row) => row.setAttribute("aria-pressed", "false"));
   list.querySelector(".project-marker")?.classList.remove("is-visible");
@@ -371,6 +428,7 @@ function restoreProjectMarker() {
 function showProjectByRow(rowIndex) {
   if (!interactiveRows.has(rowIndex)) return;
   selectProject(projects[rowIndex]);
+  stageArt.focus({ preventScroll: true });
 }
 
 function openInfo() {
@@ -491,3 +549,10 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowRight") renderFrame(frameIndex + 1);
   if (event.key === "Escape") returnToIndex();
 });
+
+const preview = new URLSearchParams(location.search);
+const previewProject = projects.find((project) => project.slug === preview.get("project"));
+if (previewProject) {
+  const index = Number(preview.get("frame")) - 1;
+  selectProject(previewProject, Number.isInteger(index) && index >= 0 && index < previewProject.frames.length ? index : 0);
+}
