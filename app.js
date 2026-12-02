@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261029.2";
+const GALLERY_VERSION = "20261202.1";
 
 const projects = [
   {
@@ -49,6 +49,7 @@ const list = document.querySelector("#project-list");
 const stage = document.querySelector(".stage");
 const baseCanvas = document.querySelector("#base-canvas");
 const stageArt = document.querySelector("#stage-art");
+const galleryCopy = document.querySelector("#gallery-copy");
 const infoView = document.querySelector("#info-view");
 let activeSlug = null;
 let frameIndex = 0;
@@ -71,6 +72,7 @@ function setArtboardScale() {
 }
 
 function renderProjectList() {
+  stage.style.setProperty("--project-count", projects.length);
   list.innerHTML = `
     <span class="project-marker" aria-hidden="true"></span>
     ${projects.map((project, index) => `
@@ -263,7 +265,11 @@ function prepareFrame(project, index) {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
       prepareFrameInteractions(frame);
-      await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
+      const frameDocument = frame.contentDocument;
+      const copy = frameDocument.querySelector("[data-project-copy]");
+      entry.copy = copy?.textContent.trim() || "";
+      copy?.remove();
+      await Promise.all([...frameDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
       entry.ready = true;
       frame.dataset.prepared = "true";
@@ -305,6 +311,9 @@ function renderFrame(index = 0) {
     visibleEntry = entry;
     entry.frame.classList.add("is-ready");
     entry.frame.removeAttribute("aria-hidden");
+    galleryCopy.textContent = entry.copy;
+    galleryCopy.hidden = !entry.copy;
+    galleryCopy.scrollTop = 0;
     stageArt.style.backgroundColor = entry.frame.dataset.background;
     // HC Andersen's original menu is white on the purple background.
     stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");

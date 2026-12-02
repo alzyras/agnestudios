@@ -23,7 +23,18 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 [hidden] { display: none !important; }
 
 .home { min-height: 100vh; min-height: 100dvh; }
-.stage { position: relative; width: 100vw; height: 100vh; height: 100dvh; min-height: 100vh; min-height: 100dvh; overflow: hidden; background: #fff; }
+.stage {
+  --project-list-top: 48.69px;
+  --project-row-height: 19px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #fff;
+}
 .stage, .stage * { -webkit-user-select: none; user-select: none; }
 .base-canvas {
   position: absolute;
@@ -52,6 +63,21 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   pointer-events: none;
 }
 .project-frame.is-ready { opacity: 1; }
+.gallery-copy {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--gutter);
+  left: var(--gutter);
+  width: min(516px, calc(50% - 2 * var(--gutter)));
+  max-height: calc(100% - var(--project-list-top) - var(--project-count) * var(--project-row-height) - 2 * var(--gutter));
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: #0d1110;
+  font: 400 12px/15px Arial, Helvetica, sans-serif;
+}
 .stage-art:focus { outline: none; }
 .stage-art:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
 
@@ -72,7 +98,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 
 .project-list {
   position: absolute;
-  top: 48.69px;
+  top: var(--project-list-top);
   left: 20px;
   z-index: 4;
   width: calc(100vw - 40px);
@@ -100,7 +126,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   grid-template-columns: 8.424% 16.848% 25.136% 16.712% minmax(0, 1fr);
   align-items: start;
   width: 100%;
-  height: 19px;
+  height: var(--project-row-height);
   margin: 0;
   padding: 0;
   color: var(--gallery-ink, var(--ink));
@@ -168,18 +194,22 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 .service-category ul { margin: 0; padding: 0; list-style: none; line-height: 1.15; }
 
 @media (max-width: 900px) {
+  .stage { --project-row-height: 32px; }
   .project-row { grid-template-columns: 8.424% 22% 20% 16% minmax(0, 1fr); }
   .project-description { white-space: normal; overflow: visible; }
-  .project-row { height: 32px; }
   .project-marker { height: 28px; }
 }
 
 @media (max-width: 600px) {
+  .stage { --project-row-height: 40px; }
   .project-row { grid-template-columns: 24px 100px 72px minmax(0, 1fr); }
   .project-end { display: none; }
-  .project-row { height: 40px; }
   .project-marker { height: 38px; }
   .project-description { font-size: 10px; line-height: 12px; }
+}
+
+@media (max-width: 700px), (max-height: 440px) {
+  .gallery-copy { width: min(640px, calc(100% - 2 * var(--gutter))); }
 }
 
 @media (max-width: 700px) {
