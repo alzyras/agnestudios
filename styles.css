@@ -229,10 +229,9 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     min-height: var(--hero-height);
   }
   @supports (height: 100dvh) { .stage { --hero-height: 100dvh; } }
-  .stage[data-light-menu] { --mobile-menu-ink: white; --menu-shadow: rgb(0 0 0 / 85%); }
+  .stage[data-light-menu] { --mobile-menu-ink: white; }
   .stage[data-light-footer="both"] .masthead button, .stage[data-light-footer="right"] .about-link {
     color: white;
-    --label-shadow: rgb(0 0 0 / 85%);
   }
   .stage .base-canvas {
     inset: 0 0 auto;
@@ -258,7 +257,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     height: 100%;
     min-width: 44px;
     font: inherit;
-    --label-shadow: white;
   }
   .masthead .about-link { text-align: right; }
   .project-list {
@@ -277,12 +275,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .project-line { grid-template-columns: 4% 23.25% 19% minmax(0, 1fr); }
   .project-description { white-space: nowrap; }
   .mobile-date-end { display: inline; }
-  .project-row:not(.is-hovered) .project-line { --label-shadow: var(--menu-shadow, white); }
-  .masthead button, .project-row:not(.is-hovered) .project-line {
-    paint-order: stroke fill;
-    -webkit-text-stroke: .8px var(--label-shadow);
-    text-shadow: 0 0 1px var(--label-shadow), 0 0 3px var(--label-shadow), 0 0 4px var(--label-shadow);
-  }
   .project-end { display: none; }
   .stage-art, .stage-art[data-has-copy] {
     --copy-stacked: 1;
