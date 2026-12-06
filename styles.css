@@ -87,7 +87,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   color: var(--copy-ink, var(--ink));
   font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale))/var(--copy-leading, normal) var(--copy-family, Arial);
 }
-.gallery-description p { font-size: calc(12px * var(--copy-scale, 1)); }
+.gallery-copy .gallery-description p { font-size: 12px; }
 .gallery-copy[data-copy-on-photo] .gallery-description { width: min(100%, 25vw); }
 .stage-art:focus { outline: none; }
 .stage-art:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }

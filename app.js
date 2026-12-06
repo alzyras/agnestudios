@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261202.3";
+const GALLERY_VERSION = "20261206.1";
 
 const projects = [
   {
@@ -37,11 +37,11 @@ const projects = [
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true },
+      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true, copyOnPhoto: true },
       { file: "sadria-metals-2.html", focusX: .79, lightFooter: "both" },
       { file: "sadria-metals-3.html", focusX: .735, lightMenu: true, lightFooter: "both" },
       { file: "sadria-metals-4.html", focusX: .79, lightFooter: "both" },
-      { file: "sadria-metals-5.html", focusX: .48 },
+      { file: "sadria-metals-5.html", focusX: .48, copyOnPhoto: true },
       { file: "sadria-metals-6.html", focusX: .76 },
       { file: "sadria-metals-7.html", focusX: .82 },
     ],
@@ -65,6 +65,8 @@ const projects = [
     firstDate: "2025",
     secondDate: "2025",
     description: "brand identity & packaging",
+    // Brand introduction from the Eddie’s guidelines in Figma (4044:2790).
+    galleryDescription: "At Eddie’s, our branding is inspired by a sense of playfulness and nostalgia—like a childhood daydream, but with a refined twist. We believe chocolate should bring a little joy, not just in taste but in the experience of unwrapping it. That’s why every detail, from our packaging to our playful messaging, is designed to spark curiosity and a smile.",
     frames: [
       { file: "eddies-1.html", focusX: .75 },
       { file: "eddies-2.html", focusX: .74 },
@@ -242,7 +244,7 @@ function prepareFrameInteractions(frame, slide) {
   frameWindow.visualViewport?.addEventListener("resize", fit);
 }
 
-function readFrameCopy(frame) {
+function readFrameCopy(frame, fallbackDescription) {
   const description = document.createElement("div");
   description.className = "gallery-description";
   const credit = document.createElement("div");
@@ -271,6 +273,11 @@ function readFrameCopy(frame) {
       }
     }
     block.remove();
+  }
+  if (!description.childElementCount && fallbackDescription) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = fallbackDescription;
+    description.append(paragraph);
   }
   return [description, credit].filter((block) => block.childElementCount > 0);
 }
@@ -377,7 +384,7 @@ function prepareFrame(project, index) {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
       prepareFrameInteractions(frame, slide);
-      entry.copy = readFrameCopy(frame);
+      entry.copy = readFrameCopy(frame, project.galleryDescription);
       await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
       entry.ready = true;
@@ -426,7 +433,7 @@ function renderFrame(index = 0) {
     galleryCopy.hidden = entry.copy.length === 0;
     stage.toggleAttribute("data-light-menu", Boolean(slide.lightMenu));
     stage.dataset.lightFooter = slide.lightFooter || "";
-    galleryCopy.toggleAttribute("data-copy-on-photo", entry.file === "sadria-metals-1.html");
+    galleryCopy.toggleAttribute("data-copy-on-photo", Boolean(slide.copyOnPhoto));
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
     layoutFrameCopy(entry.frame);
     // HC Andersen's original menu is white on the purple background.
