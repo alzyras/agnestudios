@@ -584,7 +584,6 @@ document.querySelector("#about-link").addEventListener("click", openInfo);
 document.querySelector("#info-view [data-home]").addEventListener("click", closeInfo);
 
 window.addEventListener("keydown", (event) => {
-  if (event.target instanceof Element && event.target.closest("#analytics-panel")) return;
   if (!infoView.hidden && event.key === "Escape") {
     closeInfo();
     return;
