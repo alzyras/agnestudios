@@ -439,6 +439,7 @@ function renderFrame(index = 0) {
     // HC Andersen's original menu is white on the purple background.
     stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");
     stageArt.setAttribute("aria-busy", "false");
+    window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
     upgradeFrameImages(entry, 1);
     prepareNextFrame(project, entry.index);
     trimFrameCache();
@@ -471,6 +472,7 @@ function returnToIndex(focusRow = true) {
   visibleEntry?.frame.classList.remove("is-ready");
   visibleEntry?.frame.setAttribute("aria-hidden", "true");
   visibleEntry = null;
+  window.portfolioAnalytics?.clearFrame();
   stage.style.removeProperty("--gallery-ink");
   stageArt.hidden = true;
   stageArt.removeAttribute("data-has-copy");
@@ -506,6 +508,7 @@ function openInfo() {
   document.body.classList.add("is-view-open");
   infoView.scrollTop = 0;
   infoView.querySelector("#info-title")?.focus();
+  window.portfolioAnalytics?.showAbout();
 }
 
 function closeInfo() {
@@ -581,6 +584,7 @@ document.querySelector("#about-link").addEventListener("click", openInfo);
 document.querySelector("#info-view [data-home]").addEventListener("click", closeInfo);
 
 window.addEventListener("keydown", (event) => {
+  if (event.target instanceof Element && event.target.closest("#analytics-panel")) return;
   if (!infoView.hidden && event.key === "Escape") {
     closeInfo();
     return;

@@ -30,7 +30,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist
-          cp index.html app.js styles.css dist/
+          cp index.html app.js analytics.js styles.css dist/
           cp -R assets dist/assets
           touch dist/.nojekyll
 

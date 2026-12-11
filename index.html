@@ -7,8 +7,9 @@
     <meta name="description" content="Agne Studios — independent design for thoughtful brands, digital experiences and visual stories." />
     <link rel="icon" href="data:," />
     <title>agne studios — independent design studio</title>
-    <link rel="stylesheet" href="styles.css?v=20261206.1" />
-    <script src="app.js?v=20261206.1" defer></script>
+    <link rel="stylesheet" href="styles.css?v=analytics-1" />
+    <script src="analytics.js?v=1" defer></script>
+    <script src="app.js?v=analytics-1" defer></script>
   </head>
   <body>
     <main id="home" class="home" aria-label="Agne Studios portfolio">
@@ -25,6 +26,7 @@
         </div>
       </section>
     </main>
+    <button class="analytics-settings analytics-settings-home" type="button" data-analytics-settings hidden>Privacy settings</button>
 
     <section class="info-view" id="info-view" aria-modal="true" role="dialog" aria-labelledby="info-title" hidden>
       <div class="about-page">
@@ -39,11 +41,11 @@
           <section class="about-left" aria-label="Contact and portrait">
             <address class="about-contact">
               <span>Mail</span>
-              <a href="mailto:agne.siupsinskaite@gmail.com">agne.siupsinskaite@gmail.com</a>
+              <a href="mailto:agne.siupsinskaite@gmail.com" data-contact-method="email">agne.siupsinskaite@gmail.com</a>
               <span>Phone</span>
-              <a href="tel:+37065587436">+370 655 87 436</a>
+              <a href="tel:+37065587436" data-contact-method="phone">+370 655 87 436</a>
               <span>Instagram</span>
-              <a href="https://www.instagram.com/agne.studios/" target="_blank" rel="noopener noreferrer">agne.studios</a>
+              <a href="https://www.instagram.com/agne.studios/" target="_blank" rel="noopener noreferrer" data-contact-method="instagram">agne.studios</a>
             </address>
 
             <figure class="about-portrait">
@@ -60,7 +62,7 @@
               <p>I've worked with both established and emerging brands, often at moments of growth or change: a new identity, a new website, a shift in positioning, a new collection, or simply the need for a brand to feel more like itself.</p>
               <p>My work ranges from visual direction and web and e-commerce design to social and campaign content, video editing, email marketing and Meta advertising. Having worked on both the creative and the marketing side, I enjoy seeing how all the pieces connect, from the bigger visual idea to the details of how it shows up in the real world.</p>
               <p>I'm interested in the space where strategy meets aesthetics: creating work that looks good, communicates clearly and makes people feel something.</p>
-              <p class="about-cta">Working on something, or thinking about it? <a href="mailto:agne.siupsinskaite@gmail.com">I'd love to hear from you.</a></p>
+              <p class="about-cta">Working on something, or thinking about it? <a href="mailto:agne.siupsinskaite@gmail.com" data-contact-method="email">I'd love to hear from you.</a></p>
             </div>
 
             <section class="about-services" aria-labelledby="about-services-title">
@@ -90,9 +92,23 @@
                 <ul><li>Editorial Design</li><li>Packaging</li><li>Print Collateral</li><li>Marketing Materials</li></ul>
               </div>
             </section>
+            <button class="analytics-settings analytics-settings-about" type="button" data-analytics-settings hidden>Privacy settings</button>
           </article>
         </div>
       </div>
     </section>
+    <dialog id="analytics-panel" class="analytics-panel" aria-labelledby="analytics-title" aria-describedby="analytics-summary">
+      <h2 id="analytics-title">Analytics cookies</h2>
+      <p id="analytics-summary">With your permission, Agne Studios uses Google Analytics to measure visits and how people browse the portfolio. You can change your choice in Privacy settings.</p>
+      <details>
+        <summary>What we measure</summary>
+        <p>Google Analytics measures traffic sources, approximate location, device and browser details, project and gallery views, scrolling, and which contact option people click. Analytics cookies are set for up to six months.</p>
+        <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses this data</a></p>
+      </details>
+      <form class="analytics-actions">
+        <button type="submit" value="decline">Decline</button>
+        <button type="submit" value="allow">Allow analytics</button>
+      </form>
+    </dialog>
   </body>
 </html>
