@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261206.1";
+const GALLERY_VERSION = "20261212.1";
 
 const projects = [
   {
