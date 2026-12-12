@@ -250,12 +250,27 @@ function readFrameCopy(frame, fallbackDescription) {
   const credit = document.createElement("div");
   credit.className = "gallery-credit";
 
+  // Figma exports paragraph breaks as separate elements or blank lines.
+  function appendDescription(text, ink) {
+    for (const part of text.trim().split(/\n\s*\n/)) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = part.trim();
+      if (ink) paragraph.style.setProperty("--copy-ink", ink);
+      description.append(paragraph);
+    }
+  }
+
   for (const block of frame.contentDocument.querySelectorAll("[data-project-copy]")) {
     const paragraphs = block.matches("p") ? [block] : block.querySelectorAll("p");
     for (const source of paragraphs) {
+      const type = frame.contentWindow.getComputedStyle(source);
+      if (!source.classList.contains("credit")) {
+        appendDescription(source.textContent, type.color);
+        continue;
+      }
+
       const paragraph = document.createElement("p");
       paragraph.textContent = source.textContent.trim();
-      const type = frame.contentWindow.getComputedStyle(source);
       paragraph.style.setProperty("--copy-ink", type.color);
       paragraph.style.setProperty("--copy-size", type.fontSize);
       paragraph.style.setProperty("--copy-family", type.fontFamily);
@@ -264,21 +279,13 @@ function readFrameCopy(frame, fallbackDescription) {
       paragraph.style.setProperty("--copy-leading", type.lineHeight === "normal"
         ? "normal"
         : String(parseFloat(type.lineHeight) / parseFloat(type.fontSize)));
-      if (source.classList.contains("credit")) {
-        const inset = Number.parseFloat(source.style.left) / ARTBOARD.width * 100;
-        credit.style.setProperty("--credit-inset", `${inset}vw`);
-        credit.append(paragraph);
-      } else {
-        description.append(paragraph);
-      }
+      const inset = Number.parseFloat(source.style.left) / ARTBOARD.width * 100;
+      credit.style.setProperty("--credit-inset", `${inset}vw`);
+      credit.append(paragraph);
     }
     block.remove();
   }
-  if (!description.childElementCount && fallbackDescription) {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = fallbackDescription;
-    description.append(paragraph);
-  }
+  if (!description.childElementCount && fallbackDescription) appendDescription(fallbackDescription);
   return [description, credit].filter((block) => block.childElementCount > 0);
 }
 
