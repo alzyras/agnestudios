@@ -235,6 +235,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     --mobile-type: 400 13px/17px Arial, Helvetica, sans-serif;
     --project-row-height: 24px;
     --project-list-top: calc(44px + env(safe-area-inset-top));
+    --header-height: calc(var(--project-list-bottom) + var(--gutter));
     min-height: 100svh;
     display: flex;
     flex-direction: column;
@@ -242,7 +243,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .stage .base-canvas {
     position: relative;
     order: -1;
-    height: calc(var(--project-list-bottom) + var(--gutter));
+    height: var(--header-height);
   }
   .masthead, .project-list {
     left: max(var(--gutter), env(safe-area-inset-left));
@@ -287,12 +288,21 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   }
   .stage-art .project-frame, .stage-art[data-has-copy] .project-frame.is-ready {
     width: 100%;
-    max-width: calc(100svh * var(--art-ratio));
-    height: auto;
-    aspect-ratio: var(--art-ratio);
+    max-width: var(--phone-width, calc(100svh * var(--art-ratio)));
+    height: var(--phone-height, auto);
+    aspect-ratio: var(--phone-ratio, var(--art-ratio));
     margin-inline: auto;
   }
   .stage-art .project-frame.is-ready { position: relative; order: -1; flex: none; }
+  .stage-art .project-frame[data-photo] {
+    --phone-width: none;
+    --phone-ratio: auto;
+    --phone-height: clamp(var(--min-photo-height), 100svh - var(--header-height), var(--max-photo-height));
+  }
+  .stage-art .project-frame[data-sheet] {
+    --phone-width: none;
+    --phone-ratio: var(--sheet-ratio);
+  }
   .gallery-copy {
     display: block;
     margin: 16px var(--gutter) max(20px, env(safe-area-inset-bottom));

@@ -1,6 +1,8 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
 const GALLERY_VERSION = "20261212.4";
 
+// For portrait photos, focus is the horizontal object-position (%) and
+// optional height limits are in vw. Screenshots without a crop stay intact.
 const projects = [
   {
     slug: "amourlinen",
@@ -9,11 +11,11 @@ const projects = [
     secondDate: "2025-2026",
     description: "brand identity & visual collateral",
     frames: [
-      { file: "amourlinen-1.html" },
-      { file: "amourlinen-2.html" },
-      { file: "amourlinen-3.html" },
-      { file: "amourlinen-4.html" },
-      { file: "amourlinen-5.html" },
+      { file: "amourlinen-1.html", focus: 81, minHeight: 142 },
+      { file: "amourlinen-2.html", sheet: "shop" },
+      { file: "amourlinen-3.html", sheet: "campaign" },
+      { file: "amourlinen-4.html", focus: 53 },
+      { file: "amourlinen-5.html", sheet: "campaign" },
     ],
   },
   {
@@ -23,11 +25,11 @@ const projects = [
     secondDate: "2026",
     description: "digital publication design",
     frames: [
-      { file: "lamu-slenis-1.html" },
-      { file: "lamu-slenis-2.html" },
-      { file: "lamu-slenis-3.html" },
-      { file: "lamu-slenis-4.html" },
-      { file: "lamu-slenis-5.html" },
+      { file: "lamu-slenis-1.html", sheet: "covers" },
+      { file: "lamu-slenis-2.html", sheet: "feature" },
+      { file: "lamu-slenis-3.html", sheet: "spread" },
+      { file: "lamu-slenis-4.html", sheet: "spread" },
+      { file: "lamu-slenis-5.html", sheet: "spread" },
     ],
   },
   {
@@ -37,12 +39,12 @@ const projects = [
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html" },
-      { file: "sadria-metals-2.html" },
-      { file: "sadria-metals-3.html" },
-      { file: "sadria-metals-4.html" },
-      { file: "sadria-metals-5.html" },
-      { file: "sadria-metals-6.html" },
+      { file: "sadria-metals-1.html", focus: 100 },
+      { file: "sadria-metals-2.html", sheet: "pair" },
+      { file: "sadria-metals-3.html", focus: 50 },
+      { file: "sadria-metals-4.html", sheet: "pair" },
+      { file: "sadria-metals-5.html", focus: 54, minHeight: 148 },
+      { file: "sadria-metals-6.html", focus: 50 },
       { file: "sadria-metals-7.html" },
     ],
   },
@@ -53,10 +55,10 @@ const projects = [
     secondDate: "2025",
     description: "digital design & illustration",
     frames: [
-      { file: "hc-andersen-1.html" },
-      { file: "hc-andersen-2.html" },
-      { file: "hc-andersen-3.html" },
-      { file: "hc-andersen-4.html" },
+      { file: "hc-andersen-1.html", sheet: "stories" },
+      { file: "hc-andersen-2.html", sheet: "reader" },
+      { file: "hc-andersen-3.html", sheet: "book" },
+      { file: "hc-andersen-4.html", focus: 48, maxHeight: 130 },
     ],
   },
   {
@@ -68,10 +70,10 @@ const projects = [
     // Brand introduction from the Eddie’s guidelines in Figma (4044:2790).
     galleryDescription: "At Eddie’s, our branding is inspired by a sense of playfulness and nostalgia—like a childhood daydream, but with a refined twist. We believe chocolate should bring a little joy, not just in taste but in the experience of unwrapping it. That’s why every detail, from our packaging to our playful messaging, is designed to spark curiosity and a smile.",
     frames: [
-      { file: "eddies-1.html" },
-      { file: "eddies-2.html" },
-      { file: "eddies-3.html" },
-      { file: "eddies-4.html" },
+      { file: "eddies-1.html", focus: 59 },
+      { file: "eddies-2.html", focus: 49 },
+      { file: "eddies-3.html", focus: 50, maxHeight: 153 },
+      { file: "eddies-4.html", focus: 52 },
       { file: "eddies-5.html" },
     ],
   },
@@ -91,13 +93,14 @@ let frameRequestId = 0;
 // Keep the visible frame and a few decoded neighbours ready for instant swaps.
 const frameCache = new Map();
 const MAX_CACHED_FRAMES = 4;
-const pendingUpgrades = new Set();
+const pendingUpgrades = new Map();
 // Only decode full-size photos that are visible in the viewport.
 const visiblePhotos = new IntersectionObserver((changes, observer) => {
   for (const { target, isIntersecting } of changes) {
     if (!isIntersecting) continue;
     observer.unobserve(target);
-    void upgradeImage(target);
+    const src = target.dataset.displaySrc;
+    if (!target.dataset.displayLoaded && !pendingUpgrades.has(src)) void upgradeImage(target);
   }
 });
 let upgradeTimer;
@@ -187,7 +190,100 @@ function mobileArtworkBounds(root) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
-function prepareFrameInteractions(frame) {
+// In portrait, fill the space below the menu with a focal crop, or stack
+// intact panels along the original artwork's gutters. Landscape keeps the spread.
+const portraitPhone = window.matchMedia("(max-width: 600px) and (orientation: portrait)");
+
+function createPhoneLayout(frame, slide, root) {
+  const doc = root.ownerDocument;
+  const sources = root.querySelectorAll("img[data-display-src]");
+  const sheet = doc.createElement("div");
+  sheet.className = "phone-sheet";
+
+  function photo(index = 0) {
+    const source = sources[index];
+    const image = doc.createElement("img");
+    image.alt = sheet.childElementCount && sources.length === 1 ? "" : source.alt;
+    image.draggable = false;
+    image.dataset.displaySrc = source.dataset.displaySrc;
+    if (source.dataset.displayLoaded) image.dataset.displayLoaded = "true";
+    image.src = source.src;
+    return image;
+  }
+
+  if (slide.focus != null) {
+    const image = photo();
+    image.style.objectPosition = `${slide.focus}% center`;
+    sheet.append(image);
+    frame.style.setProperty("--min-photo-height", `${slide.minHeight ?? 129}vw`);
+    frame.style.setProperty("--max-photo-height", `${slide.maxHeight ?? 182}vw`);
+    return sheet;
+  }
+
+  // Crops are [left, top, right, bottom] in source pixels. Layout units are
+  // percentages of the screen width, so previews and originals align exactly.
+  const gap = 2.4;
+  const bleed = { x: 0, width: 100, space: 0 };
+  let height = 0;
+  function panel([w, h], crop, { x = gap, width = 100 - 2 * gap, space = gap, index = 0 } = {}) {
+    const [left, top, right, bottom] = crop ?? [0, 0, w, h];
+    const scale = width / (right - left);
+    const tile = doc.createElement("div");
+    const image = photo(index);
+    const tileHeight = (bottom - top) * scale;
+    tile.style.cssText = `left:${x}vw; top:${height + space}vw; width:${width}vw; height:${tileHeight}vw`;
+    image.style.cssText = `left:${-left * scale}vw; top:${-top * scale}vw; width:${w * scale}vw; height:${h * scale}vw`;
+    tile.append(image);
+    sheet.append(tile);
+    height += space + tileHeight;
+  }
+
+  switch (slide.sheet) {
+    case "shop":
+      for (const y of [0, 1115]) {
+        for (const x of [0, 1702]) panel([3369, 2195], [x, y, x + 1667, y + 1079]);
+      }
+      height += gap;
+      break;
+    case "campaign":
+      for (const x of [0, 2223]) panel([4416, 1546], [x, 0, x + 2193, 1546]);
+      height += gap;
+      break;
+    case "covers":
+      panel([1190, 1514], null, { x: 0, width: 80, space: 0, index: 1 });
+      panel([2283, 2946], null, { x: 14, width: 86 });
+      break;
+    case "feature":
+      panel([4536, 2946], [2444, 0, 4536, 2946], bleed);
+      panel([4536, 2946], [0, 0, 2442, 2946], bleed);
+      break;
+    case "spread":
+      for (const x of [0, 1622]) panel([3244, 2107], [x, 0, x + 1622, 2107], bleed);
+      break;
+    case "pair":
+      panel([1554, 2155], null, { x: 14, width: 72, space: 0 });
+      panel([2283, 2946], null, { x: 0, width: 100, index: 1 });
+      break;
+    case "stories":
+      for (const x of [0, 2236]) panel([4420, 2179], [x, 0, x + 2184, 2179]);
+      height += gap;
+      break;
+    case "reader":
+      panel([4284, 1815], [0, 0, 1695, 1815]);
+      panel([4284, 1815], [1725, 0, 4284, 1815]);
+      height += gap;
+      break;
+    case "book":
+      panel([4419, 2233], [0, 0, 2184, 1415]);
+      panel([4419, 2233], [2227, 0, 4419, 2233]);
+      height += gap;
+      break;
+  }
+  frame.style.setProperty("--sheet-ratio", 100 / height);
+  return sheet;
+}
+
+function prepareFrameInteractions(frame, slide) {
   let frameDocument;
   try {
     frameDocument = frame.contentDocument;
@@ -204,6 +300,11 @@ function prepareFrameInteractions(frame) {
     html, body, body * { -webkit-user-select: none !important; user-select: none !important; }
     img { -webkit-user-drag: none; }
     [data-mobile-crop] img { object-fit: cover; }
+    .phone-sheet { position: absolute; inset: 0; overflow: hidden; }
+    .phone-sheet > img { inset: 0; width: 100%; height: 100%; }
+    .phone-sheet > div { position: absolute; overflow: hidden; }
+    .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
+    [data-portrait] { display: none; }
     /* Some exports leave the old number column outside their grouped menu. */
     [data-mobile-crop] > p[class~="w-[7px]"] { visibility: hidden; }
   `;
@@ -225,8 +326,18 @@ function prepareFrameInteractions(frame) {
   const artwork = mobileArtworkBounds(root);
   frame.style.setProperty("--art-ratio", artwork.width / artwork.height);
 
+  let sheet;
   const fit = () => {
     const mobile = mobileGallery.matches;
+    const portrait = portraitPhone.matches && (slide.sheet != null || slide.focus != null);
+    if (portrait && !sheet) {
+      sheet = createPhoneLayout(frame, slide, root);
+      frameDocument.body.append(sheet);
+    }
+    if (sheet) sheet.hidden = !portrait;
+    root.toggleAttribute("data-portrait", portrait);
+    frame.toggleAttribute("data-photo", portrait && !slide.sheet);
+    frame.toggleAttribute("data-sheet", portrait && !!slide.sheet);
     root.toggleAttribute("data-mobile-crop", mobile);
     // Scale uniformly: show the whole work on phones, keep the desktop crop.
     const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
@@ -241,24 +352,24 @@ function prepareFrameInteractions(frame) {
     if (visibleEntry?.frame === frame) layoutFrameCopy(frame);
   };
 
-  fit();
   const groupedMenu = root.querySelector(":scope > .table")
     || root.querySelector(":scope > div > [data-project-row]")?.parentElement;
   if (groupedMenu) {
     groupedMenu.style.display = "none";
   } else {
     // Older exports place menu labels directly on the artboard. Nested text is artwork.
-    const scale = Number(root.dataset.frameScale);
     const rootTop = root.getBoundingClientRect().top;
     const menuTops = [14.78, 48.69, 67.69, 86.69, 105.69, 124.69, 143.69, 162.69];
     for (const paragraph of root.querySelectorAll(":scope > p, :scope > [data-project-row] > p")) {
-      const logicalTop = (paragraph.getBoundingClientRect().top - rootTop) / scale;
+      const logicalTop = paragraph.getBoundingClientRect().top - rootTop;
       if (menuTops.some((top) => Math.abs(logicalTop - top) < 2.5)) paragraph.style.visibility = "hidden";
     }
     root.querySelector(':scope > div[class~="bg-[#710b0b]"][class~="w-[1472px]"]')?.setAttribute("hidden", "");
   }
+  fit();
   frameWindow.addEventListener("resize", fit);
   frameWindow.visualViewport?.addEventListener("resize", fit);
+  return fit;
 }
 
 function readFrameCopy(frame, fallbackDescription) {
@@ -310,27 +421,35 @@ function cancelImageUpgrades() {
   clearTimeout(upgradeTimer);
   visiblePhotos.disconnect();
   visiblePhotos.takeRecords();
-  for (const image of pendingUpgrades) image.removeAttribute("src");
+  for (const image of pendingUpgrades.values()) image.removeAttribute("src");
   pendingUpgrades.clear();
 }
 
 async function upgradeImage(preview) {
   // Decode in the same document without clearing the preview (notably in Safari).
   const image = preview.cloneNode();
-  pendingUpgrades.add(image);
+  const src = preview.dataset.displaySrc;
+  pendingUpgrades.set(src, image);
   image.fetchPriority = "high";
-  image.src = preview.dataset.displaySrc;
+  image.src = src;
   try {
     await image.decode();
-    if (!pendingUpgrades.has(image) || !preview.isConnected) return;
+    if (pendingUpgrades.get(src) !== image || !preview.isConnected) return;
     // The copy layout may have resized the artwork during the download.
     image.style.cssText = preview.style.cssText;
     image.dataset.displayLoaded = "true";
     preview.replaceWith(image);
+    // One decode for all pieces of a spread and for the rotated layout.
+    for (const copy of image.ownerDocument.images) {
+      if (copy === image || copy.dataset.displaySrc !== src) continue;
+      visiblePhotos.unobserve(copy);
+      copy.src = src;
+      copy.dataset.displayLoaded = "true";
+    }
   } catch {
     // A cancelled or failed download leaves the preview in place.
   } finally {
-    pendingUpgrades.delete(image);
+    if (pendingUpgrades.get(src) === image) pendingUpgrades.delete(src);
   }
 }
 
@@ -369,7 +488,7 @@ function prepareFrame(project, index) {
   entry.loaded = new Promise((resolve) => {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
-      prepareFrameInteractions(frame);
+      entry.fit = prepareFrameInteractions(frame, slide);
       entry.copy = readFrameCopy(frame, project.galleryDescription);
       await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
@@ -597,6 +716,14 @@ function syncHomeLayout(mobile) {
 }
 
 mobileGallery.addEventListener("change", (event) => syncHomeLayout(event.matches));
+// WebKit can deliver the iframe resize before the parent changes orientation.
+portraitPhone.addEventListener("change", () => {
+  for (const entry of frameCache.values()) entry.fit?.();
+  if (visibleEntry?.file === requestedFile) {
+    clearTimeout(upgradeTimer);
+    upgradeFrameImages(visibleEntry);
+  }
+});
 
 const preview = new URLSearchParams(location.search);
 const previewProject = projects.find((project) => project.slug === preview.get("project"));
