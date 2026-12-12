@@ -9,7 +9,7 @@ const projects = [
     secondDate: "2025-2026",
     description: "brand identity & visual collateral",
     frames: [
-      { file: "amourlinen-1.html", focusX: .69, lightFooter: "both" },
+      { file: "amourlinen-1.html", focusX: .69 },
       { file: "amourlinen-2.html", focusX: .20 },
       { file: "amourlinen-3.html", focusX: .58 },
       { file: "amourlinen-4.html", focusX: .77 },
@@ -24,7 +24,7 @@ const projects = [
     description: "digital publication design",
     frames: [
       { file: "lamu-slenis-1.html", focusX: .25 },
-      { file: "lamu-slenis-2.html", focusX: .74, lightFooter: "both" },
+      { file: "lamu-slenis-2.html", focusX: .74 },
       { file: "lamu-slenis-3.html", focusX: .27 },
       { file: "lamu-slenis-4.html", focusX: .325 },
       { file: "lamu-slenis-5.html", focusX: .32 },
@@ -37,10 +37,10 @@ const projects = [
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true },
-      { file: "sadria-metals-2.html", focusX: .79, lightFooter: "both" },
-      { file: "sadria-metals-3.html", focusX: .735, lightMenu: true, lightFooter: "both" },
-      { file: "sadria-metals-4.html", focusX: .79, lightFooter: "both" },
+      { file: "sadria-metals-1.html", focusX: .79 },
+      { file: "sadria-metals-2.html", focusX: .79 },
+      { file: "sadria-metals-3.html", focusX: .735 },
+      { file: "sadria-metals-4.html", focusX: .79 },
       { file: "sadria-metals-5.html", focusX: .48 },
       { file: "sadria-metals-6.html", focusX: .76 },
       { file: "sadria-metals-7.html", focusX: .82 },
@@ -53,10 +53,10 @@ const projects = [
     secondDate: "2025",
     description: "digital design & illustration",
     frames: [
-      { file: "hc-andersen-1.html", focusX: .375, lightMenu: true, lightFooter: "right" },
-      { file: "hc-andersen-2.html", focusX: .31, lightMenu: true, lightFooter: "both" },
-      { file: "hc-andersen-3.html", focusX: .33, lightMenu: true, lightFooter: "both" },
-      { file: "hc-andersen-4.html", focusX: .46, lightMenu: true },
+      { file: "hc-andersen-1.html", focusX: .375 },
+      { file: "hc-andersen-2.html", focusX: .31 },
+      { file: "hc-andersen-3.html", focusX: .33 },
+      { file: "hc-andersen-4.html", focusX: .46 },
     ],
   },
   {
@@ -373,8 +373,7 @@ function renderFrame(index = 0) {
   if (!project?.frames?.length) return;
   showingMobileHome = false;
   frameIndex = (index + project.frames.length) % project.frames.length;
-  const slide = project.frames[frameIndex];
-  requestedFile = slide.file;
+  requestedFile = project.frames[frameIndex].file;
   nextFile = project.frames[(frameIndex + 1) % project.frames.length].file;
   cancelImageUpgrades();
   const requestId = ++frameRequestId;
@@ -392,12 +391,8 @@ function renderFrame(index = 0) {
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
-    stage.toggleAttribute("data-light-menu", Boolean(slide.lightMenu));
-    stage.dataset.lightFooter = slide.lightFooter || "";
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
     layoutFrameCopy(entry.frame);
-    // HC Andersen's original menu is white on the purple background.
-    stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");
     stageArt.setAttribute("aria-busy", "false");
     window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
     upgradeFrameImages(entry);
@@ -419,7 +414,6 @@ function selectProject(project, index = 0) {
   document.querySelectorAll(".project-row[data-slug]").forEach((row) => {
     row.setAttribute("aria-pressed", String(row.dataset.slug === project.slug));
   });
-  restoreProjectMarker();
   renderFrame(index);
 }
 
@@ -435,26 +429,14 @@ function returnToIndex(focusRow = true) {
   visibleEntry?.frame.setAttribute("aria-hidden", "true");
   visibleEntry = null;
   window.portfolioAnalytics?.clearFrame();
-  stage.style.removeProperty("--gallery-ink");
   stageArt.hidden = true;
   stageArt.removeAttribute("data-has-copy");
   stageArt.style.removeProperty("--copy-offset");
   stageArt.style.removeProperty("--copy-height");
   galleryCopy.hidden = true;
   stage.removeAttribute("data-project");
-  stage.removeAttribute("data-light-menu");
-  stage.removeAttribute("data-light-footer");
   document.querySelectorAll(".project-row[data-slug]").forEach((row) => row.setAttribute("aria-pressed", "false"));
-  list.querySelectorAll(".is-hovered").forEach((row) => row.classList.remove("is-hovered"));
   if (focusRow) selectedRow?.focus({ preventScroll: true });
-}
-
-function highlightRow(row) {
-  list.querySelectorAll(".project-row").forEach((item) => item.classList.toggle("is-hovered", item === row));
-}
-
-function restoreProjectMarker() {
-  highlightRow(list.querySelector('.project-row[aria-pressed="true"]'));
 }
 
 function showProjectByRow(rowIndex) {
@@ -481,13 +463,6 @@ function closeInfo() {
 }
 
 renderProjectList();
-
-list.addEventListener("pointermove", (event) => {
-  if (event.pointerType === "touch") return;
-  highlightRow(event.target.closest(".project-row"));
-});
-
-list.addEventListener("pointerleave", restoreProjectMarker);
 
 list.addEventListener("pointerover", (event) => {
   if (event.pointerType === "touch") return;
