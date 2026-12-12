@@ -81,7 +81,10 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   margin: auto var(--gutter) 0;
   overflow-wrap: anywhere;
 }
-.gallery-description { width: calc(100% - var(--gutter)); max-width: var(--description-width); }
+.gallery-description, .about-content { width: min(100%, var(--description-width)); }
+@media (min-width: 701px) {
+  .gallery-description, .about-content { max-width: calc(50vw - 2 * var(--gutter)); }
+}
 .gallery-credit { padding-inline-start: max(0px, calc(var(--credit-inset, 50vw) - 50vw)); }
 .gallery-copy p {
   margin: 0;
@@ -90,7 +93,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 }
 .gallery-copy .gallery-description p { font-family: inherit; font-size: 12px; white-space: pre-line; }
 .gallery-description p + p { margin-top: 1lh; }
-.gallery-copy[data-copy-on-photo] .gallery-description { width: min(100%, 25vw); }
 .stage-art:focus { outline: none; }
 .stage-art:focus-visible { outline: 2px solid var(--active); outline-offset: -2px; }
 
@@ -185,7 +187,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   display: block;
   height: auto;
 }
-.about-content { max-width: var(--description-width); min-width: 0; padding-top: 5px; }
+.about-content { min-width: 0; padding-top: 5px; }
 .about-biography p { margin: 0 0 12px; }
 .about-biography p:first-child { margin-bottom: 13px; }
 .about-biography p:nth-child(2) { margin-bottom: 11px; }
@@ -217,7 +219,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   }
   .stage-art[data-has-copy] .project-frame.is-ready { height: var(--compact-art-height); }
   .gallery-copy { --copy-type-scale: 1; grid-template-columns: 1fr; gap: .75em; }
-  .gallery-description, .gallery-copy[data-copy-on-photo] .gallery-description { width: auto; }
   .gallery-credit { padding-inline-start: 0; }
   .gallery-copy p { color: var(--ink); }
 }
@@ -292,7 +293,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     display: block;
     margin: 16px var(--gutter) max(20px, env(safe-area-inset-bottom));
   }
-  .gallery-description, .gallery-copy[data-copy-on-photo] .gallery-description { width: auto; max-width: 68ch; }
   .gallery-credit { margin-top: .75em; padding: 0; }
   .gallery-copy p { color: var(--ink); font: var(--mobile-type); line-height: 1.4; }
   .gallery-copy, .gallery-copy * { -webkit-user-select: text; user-select: text; }

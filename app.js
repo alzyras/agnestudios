@@ -37,11 +37,11 @@ const projects = [
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true, copyOnPhoto: true },
+      { file: "sadria-metals-1.html", focusX: .79, lightMenu: true },
       { file: "sadria-metals-2.html", focusX: .79, lightFooter: "both" },
       { file: "sadria-metals-3.html", focusX: .735, lightMenu: true, lightFooter: "both" },
       { file: "sadria-metals-4.html", focusX: .79, lightFooter: "both" },
-      { file: "sadria-metals-5.html", focusX: .48, copyOnPhoto: true },
+      { file: "sadria-metals-5.html", focusX: .48 },
       { file: "sadria-metals-6.html", focusX: .76 },
       { file: "sadria-metals-7.html", focusX: .82 },
     ],
@@ -433,7 +433,6 @@ function renderFrame(index = 0) {
     galleryCopy.hidden = entry.copy.length === 0;
     stage.toggleAttribute("data-light-menu", Boolean(slide.lightMenu));
     stage.dataset.lightFooter = slide.lightFooter || "";
-    galleryCopy.toggleAttribute("data-copy-on-photo", Boolean(slide.copyOnPhoto));
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
     layoutFrameCopy(entry.frame);
     // HC Andersen's original menu is white on the purple background.
