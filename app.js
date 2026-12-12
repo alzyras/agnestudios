@@ -1,4 +1,4 @@
-const ARTBOARD = { width: 1512, height: 982 };
+const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
 const GALLERY_VERSION = "20261212.4";
 
 const projects = [
@@ -9,11 +9,11 @@ const projects = [
     secondDate: "2025-2026",
     description: "brand identity & visual collateral",
     frames: [
-      { file: "amourlinen-1.html", focusX: .69 },
-      { file: "amourlinen-2.html", focusX: .20 },
-      { file: "amourlinen-3.html", focusX: .58 },
-      { file: "amourlinen-4.html", focusX: .77 },
-      { file: "amourlinen-5.html", focusX: .17 },
+      { file: "amourlinen-1.html" },
+      { file: "amourlinen-2.html" },
+      { file: "amourlinen-3.html" },
+      { file: "amourlinen-4.html" },
+      { file: "amourlinen-5.html" },
     ],
   },
   {
@@ -23,11 +23,11 @@ const projects = [
     secondDate: "2026",
     description: "digital publication design",
     frames: [
-      { file: "lamu-slenis-1.html", focusX: .25 },
-      { file: "lamu-slenis-2.html", focusX: .74 },
-      { file: "lamu-slenis-3.html", focusX: .27 },
-      { file: "lamu-slenis-4.html", focusX: .325 },
-      { file: "lamu-slenis-5.html", focusX: .32 },
+      { file: "lamu-slenis-1.html" },
+      { file: "lamu-slenis-2.html" },
+      { file: "lamu-slenis-3.html" },
+      { file: "lamu-slenis-4.html" },
+      { file: "lamu-slenis-5.html" },
     ],
   },
   {
@@ -37,13 +37,13 @@ const projects = [
     secondDate: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", focusX: .79 },
-      { file: "sadria-metals-2.html", focusX: .79 },
-      { file: "sadria-metals-3.html", focusX: .735 },
-      { file: "sadria-metals-4.html", focusX: .79 },
-      { file: "sadria-metals-5.html", focusX: .48 },
-      { file: "sadria-metals-6.html", focusX: .76 },
-      { file: "sadria-metals-7.html", focusX: .82 },
+      { file: "sadria-metals-1.html" },
+      { file: "sadria-metals-2.html" },
+      { file: "sadria-metals-3.html" },
+      { file: "sadria-metals-4.html" },
+      { file: "sadria-metals-5.html" },
+      { file: "sadria-metals-6.html" },
+      { file: "sadria-metals-7.html" },
     ],
   },
   {
@@ -53,10 +53,10 @@ const projects = [
     secondDate: "2025",
     description: "digital design & illustration",
     frames: [
-      { file: "hc-andersen-1.html", focusX: .375 },
-      { file: "hc-andersen-2.html", focusX: .31 },
-      { file: "hc-andersen-3.html", focusX: .33 },
-      { file: "hc-andersen-4.html", focusX: .46 },
+      { file: "hc-andersen-1.html" },
+      { file: "hc-andersen-2.html" },
+      { file: "hc-andersen-3.html" },
+      { file: "hc-andersen-4.html" },
     ],
   },
   {
@@ -68,11 +68,11 @@ const projects = [
     // Brand introduction from the Eddie’s guidelines in Figma (4044:2790).
     galleryDescription: "At Eddie’s, our branding is inspired by a sense of playfulness and nostalgia—like a childhood daydream, but with a refined twist. We believe chocolate should bring a little joy, not just in taste but in the experience of unwrapping it. That’s why every detail, from our packaging to our playful messaging, is designed to spark curiosity and a smile.",
     frames: [
-      { file: "eddies-1.html", focusX: .75 },
-      { file: "eddies-2.html", focusX: .74 },
-      { file: "eddies-3.html", focusX: .765 },
-      { file: "eddies-4.html", focusX: .77 },
-      { file: "eddies-5.html", focusX: .76 },
+      { file: "eddies-1.html" },
+      { file: "eddies-2.html" },
+      { file: "eddies-3.html" },
+      { file: "eddies-4.html" },
+      { file: "eddies-5.html" },
     ],
   },
 ];
@@ -92,8 +92,7 @@ let frameRequestId = 0;
 const frameCache = new Map();
 const MAX_CACHED_FRAMES = 4;
 const pendingUpgrades = new Set();
-// A phone crop may show only one of two side-by-side photos. Watch the
-// other preview too, in case rotating the phone brings it into view.
+// Only decode full-size photos that are visible in the viewport.
 const visiblePhotos = new IntersectionObserver((changes, observer) => {
   for (const { target, isIntersecting } of changes) {
     if (!isIntersecting) continue;
@@ -167,11 +166,28 @@ function layoutFrameCopy(frame) {
   stageArt.style.setProperty("--copy-offset", `${bottom}px`);
 }
 
-function isMobileGallery() {
-  return getComputedStyle(stage).getPropertyValue("--mobile-gallery").trim() === "1";
+// Match the mobile layout in styles.css even if Safari runs this script
+// before the stylesheet arrives. The opening photo must not depend on CSS timing.
+const mobileGallery = window.matchMedia(
+  "(max-width: 800px), (pointer: coarse) and (max-width: 1000px) and (max-height: 510px)"
+);
+
+// Keep paired photos together. For single images, trim the desktop space
+// reserved for navigation and copy, leaving a small border around inset art.
+function mobileArtworkBounds(root) {
+  const images = root.querySelectorAll("img[data-display-src]");
+  if (images.length !== 1) return ARTBOARD;
+  const board = root.getBoundingClientRect();
+  const image = images[0].getBoundingClientRect();
+  const inset = image.height < board.height - 1 ? 20 : 0;
+  const x = Math.max(0, image.left - board.left - inset);
+  const y = Math.max(0, image.top - board.top - inset);
+  const right = Math.min(board.width, image.right - board.left + inset);
+  const bottom = Math.min(board.height, image.bottom - board.top + inset);
+  return { x, y, width: right - x, height: bottom - y };
 }
 
-function prepareFrameInteractions(frame, slide) {
+function prepareFrameInteractions(frame) {
   let frameDocument;
   try {
     frameDocument = frame.contentDocument;
@@ -187,6 +203,7 @@ function prepareFrameInteractions(frame, slide) {
   interactionStyle.textContent = `
     html, body, body * { -webkit-user-select: none !important; user-select: none !important; }
     img { -webkit-user-drag: none; }
+    [data-mobile-crop] img { object-fit: cover; }
     /* Some exports leave the old number column outside their grouped menu. */
     [data-mobile-crop] > p[class~="w-[7px]"] { visibility: hidden; }
   `;
@@ -196,30 +213,30 @@ function prepareFrameInteractions(frame, slide) {
 
   const frameWindow = frame.contentWindow;
   const background = frameWindow.getComputedStyle(root).backgroundColor;
+  frame.style.setProperty("--paper-color", background);
   for (const surface of [frameDocument.documentElement, frameDocument.body, root.parentElement]) {
     surface.style.backgroundColor = background;
   }
-  // Center the desktop board. On phones keep the chosen subject in the crop.
+  root.style.width = `${ARTBOARD.width}px`;
+  root.style.height = `${ARTBOARD.height}px`;
+  root.style.position = "absolute";
+  // The embedded Figma exports can already be scaled when the frame loads.
+  root.style.transform = "none";
+  const artwork = mobileArtworkBounds(root);
+  frame.style.setProperty("--art-ratio", artwork.width / artwork.height);
+
   const fit = () => {
-    const mobile = isMobileGallery();
+    const mobile = mobileGallery.matches;
     root.toggleAttribute("data-mobile-crop", mobile);
-    const scale = Math.max(
+    // Scale uniformly: show the whole work on phones, keep the desktop crop.
+    const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
       frameWindow.innerWidth / ARTBOARD.width,
       frameWindow.innerHeight / ARTBOARD.height,
     );
-    root.style.width = `${ARTBOARD.width}px`;
-    root.style.height = `${ARTBOARD.height}px`;
-    root.style.position = "absolute";
-    root.style.left = "50%";
-    if (mobile) {
-      const width = ARTBOARD.width * scale;
-      const maxShift = Math.max(0, (width - frameWindow.innerWidth) / 2);
-      const shift = Math.min(maxShift, Math.max(-maxShift, (.5 - slide.focusX) * width));
-      root.style.left = `${frameWindow.innerWidth / 2 + shift}px`;
-    }
-    root.style.top = "50%";
-    root.style.transform = `translate(-50%, -50%) scale(${scale})`;
-    root.style.transformOrigin = "center center";
+    root.style.left = mobile ? `${-artwork.x * scale}px` : "50%";
+    root.style.top = mobile ? `${-artwork.y * scale}px` : "50%";
+    root.style.transformOrigin = mobile ? "top left" : "center center";
+    root.style.transform = mobile ? `scale(${scale})` : `translate(-50%, -50%) scale(${scale})`;
     root.dataset.frameScale = String(scale);
     if (visibleEntry?.frame === frame) layoutFrameCopy(frame);
   };
@@ -352,7 +369,7 @@ function prepareFrame(project, index) {
   entry.loaded = new Promise((resolve) => {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
-      prepareFrameInteractions(frame, slide);
+      prepareFrameInteractions(frame);
       entry.copy = readFrameCopy(frame, project.galleryDescription);
       await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
       if (frameCache.get(file) !== entry) return resolve(false);
@@ -392,7 +409,12 @@ function renderFrame(index = 0) {
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
+    stageArt.style.setProperty("--art-background", entry.frame.style.getPropertyValue("--paper-color"));
     layoutFrameCopy(entry.frame);
+    // A previous slide's notes may have scrolled the new photo above the viewport.
+    if (mobileGallery.matches && entry.frame.getBoundingClientRect().top < 0) {
+      entry.frame.scrollIntoView({ block: "start" });
+    }
     stageArt.setAttribute("aria-busy", "false");
     window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
     upgradeFrameImages(entry);
@@ -431,6 +453,7 @@ function returnToIndex(focusRow = true) {
   window.portfolioAnalytics?.clearFrame();
   stageArt.hidden = true;
   stageArt.removeAttribute("data-has-copy");
+  stageArt.style.removeProperty("--art-background");
   stageArt.style.removeProperty("--copy-offset");
   stageArt.style.removeProperty("--copy-height");
   galleryCopy.hidden = true;
@@ -485,9 +508,28 @@ list.addEventListener("click", (event) => {
   if (row) showProjectByRow(Number(row.dataset.index));
 });
 
+// Keep native scrolling, pinch zoom and text selection. Only a deliberate
+// horizontal swipe on the artwork changes slides.
+let swipeStart = null;
+stageArt.addEventListener("touchstart", (event) => {
+  swipeStart = mobileGallery.matches && event.touches.length === 1 && !galleryCopy.contains(event.target)
+    ? event.touches[0] : null;
+}, { passive: true });
+stageArt.addEventListener("touchend", (event) => {
+  const start = swipeStart;
+  swipeStart = null;
+  if (!start || event.touches.length || window.visualViewport?.scale > 1) return;
+  const end = event.changedTouches[0];
+  const dx = end.clientX - start.clientX;
+  const dy = end.clientY - start.clientY;
+  if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  event.preventDefault(); // Don't also advance on a synthesized tap.
+  renderFrame(frameIndex + (dx < 0 ? 1 : -1));
+}, { passive: false });
+
 stageArt.addEventListener("click", (event) => {
   if (!activeSlug) return;
-  if (isMobileGallery() && galleryCopy.contains(event.target)) return;
+  if (mobileGallery.matches && galleryCopy.contains(event.target)) return;
   renderFrame(frameIndex + 1);
 });
 
@@ -554,13 +596,7 @@ function syncHomeLayout(mobile) {
   }
 }
 
-let mobileLayout = isMobileGallery();
-window.addEventListener("resize", () => {
-  const mobile = isMobileGallery();
-  if (mobile === mobileLayout) return;
-  mobileLayout = mobile;
-  syncHomeLayout(mobile);
-});
+mobileGallery.addEventListener("change", (event) => syncHomeLayout(event.matches));
 
 const preview = new URLSearchParams(location.search);
 const previewProject = projects.find((project) => project.slug === preview.get("project"));
@@ -568,5 +604,5 @@ if (previewProject) {
   const index = Number(preview.get("frame")) - 1;
   selectProject(previewProject, Number.isInteger(index) && index >= 0 && index < previewProject.frames.length ? index : 0);
 } else {
-  syncHomeLayout(mobileLayout);
+  syncHomeLayout(mobileGallery.matches);
 }
