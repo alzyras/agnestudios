@@ -1,5 +1,5 @@
 const ARTBOARD = { width: 1512, height: 982 };
-const GALLERY_VERSION = "20261212.1";
+const GALLERY_VERSION = "20261212.4";
 
 const projects = [
   {
@@ -90,10 +90,18 @@ let returnFocus = null;
 let frameRequestId = 0;
 // Keep the visible frame and a few decoded neighbours ready for instant swaps.
 const frameCache = new Map();
-const imageJobs = new Map();
-const imageQueue = [];
 const MAX_CACHED_FRAMES = 4;
-let runningImageJobs = 0;
+const pendingUpgrades = new Set();
+// A phone crop may show only one of two side-by-side photos. Watch the
+// other preview too, in case rotating the phone brings it into view.
+const visiblePhotos = new IntersectionObserver((changes, observer) => {
+  for (const { target, isIntersecting } of changes) {
+    if (!isIntersecting) continue;
+    observer.unobserve(target);
+    void upgradeImage(target);
+  }
+});
+let upgradeTimer;
 let visibleEntry = null;
 let requestedFile = null;
 let nextFile = null;
@@ -188,10 +196,6 @@ function prepareFrameInteractions(frame, slide) {
 
   const frameWindow = frame.contentWindow;
   const background = frameWindow.getComputedStyle(root).backgroundColor;
-  // The empty GIF in a few exported mockups draws a broken-image icon in WebKit.
-  const exportedSpacer = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
-  const transparentPixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
-  const spacers = root.querySelectorAll(`img[alt=""][src="${exportedSpacer}"]`);
   for (const surface of [frameDocument.documentElement, frameDocument.body, root.parentElement]) {
     surface.style.backgroundColor = background;
   }
@@ -199,10 +203,6 @@ function prepareFrameInteractions(frame, slide) {
   const fit = () => {
     const mobile = isMobileGallery();
     root.toggleAttribute("data-mobile-crop", mobile);
-    const spacerSrc = mobile ? transparentPixel : exportedSpacer;
-    for (const spacer of spacers) {
-      if (spacer.getAttribute("src") !== spacerSrc) spacer.src = spacerSrc;
-    }
     const scale = Math.max(
       frameWindow.innerWidth / ARTBOARD.width,
       frameWindow.innerHeight / ARTBOARD.height,
@@ -289,78 +289,40 @@ function readFrameCopy(frame, fallbackDescription) {
   return [description, credit].filter((block) => block.childElementCount > 0);
 }
 
-function pumpImageQueue() {
-  const priority = (job) => job.entries.some((entry) => entry === visibleEntry) ? 2
-    : job.entries.some((entry) => entry.file === nextFile) ? 1 : 0;
-  imageQueue.sort((a, b) => priority(b) - priority(a));
-  while (runningImageJobs < 3 && imageQueue.length) {
-    const job = imageQueue.shift();
-    // Discard queued upgrades for frames evicted during rapid navigation.
-    if (!job.entries.some((entry) => frameCache.get(entry.file) === entry)) {
-      imageJobs.delete(job.source);
-      job.resolve(null);
-      continue;
-    }
-    runningImageJobs += 1;
-    const image = new Image();
-    job.image = image;
-    image.decoding = "async";
-    image.fetchPriority = job.priority > 0 ? "high" : "low";
-    const finish = async (success) => {
-      image.onload = image.onerror = null;
-      if (success) {
-        try { await image.decode(); } catch { success = false; }
-      }
-      job.image = null;
-      job.done = true;
-      job.entries = [];
-      if (!success) imageJobs.delete(job.source);
-      job.resolve(success ? image.src : null);
-      runningImageJobs -= 1;
-      pumpImageQueue();
-    };
-    image.onload = () => void finish(true);
-    image.onerror = () => void finish(false);
-    image.src = new URL(job.source, document.baseURI).href;
+function cancelImageUpgrades() {
+  clearTimeout(upgradeTimer);
+  visiblePhotos.disconnect();
+  visiblePhotos.takeRecords();
+  for (const image of pendingUpgrades) image.removeAttribute("src");
+  pendingUpgrades.clear();
+}
+
+async function upgradeImage(preview) {
+  // Decode in the same document without clearing the preview (notably in Safari).
+  const image = preview.cloneNode();
+  pendingUpgrades.add(image);
+  image.fetchPriority = "high";
+  image.src = preview.dataset.displaySrc;
+  try {
+    await image.decode();
+    if (!pendingUpgrades.has(image) || !preview.isConnected) return;
+    // The copy layout may have resized the artwork during the download.
+    image.style.cssText = preview.style.cssText;
+    image.dataset.displayLoaded = "true";
+    preview.replaceWith(image);
+  } catch {
+    // A cancelled or failed download leaves the preview in place.
+  } finally {
+    pendingUpgrades.delete(image);
   }
 }
 
-function queueImage(source, entry, priority) {
-  let job = imageJobs.get(source);
-  if (job) {
-    if (job.done) return job.promise;
-    job.entries.push(entry);
-    job.priority = Math.max(job.priority, priority);
-    if (job.image && priority > 0) job.image.fetchPriority = "high";
-    return job.promise;
-  }
-  job = { source, entries: [entry], priority };
-  job.promise = new Promise((resolve) => { job.resolve = resolve; });
-  imageJobs.set(source, job);
-  imageQueue.push(job);
-  return job.promise;
-}
-
-function upgradeFrameImages(entry, priority = 0) {
-  if (!entry.ready) return;
-  for (const image of entry.frame.contentDocument.querySelectorAll("img[data-display-src]")) {
-    if (image.dataset.displayLoaded === "true") continue;
-    // Optimized high-resolution WebPs are the final display tier. Never make
-    // the rest of a frame wait behind a multi-megabyte original PNG.
-    const source = image.dataset.displaySrc;
-    queueImage(source, entry, priority).then(async (url) => {
-      if (!url || frameCache.get(entry.file) !== entry || !image.isConnected) return;
-      // Decode the replacement element offscreen too: assigning src directly
-      // can briefly clear the old pixels while the iframe decodes its image.
-      const replacement = image.cloneNode();
-      replacement.src = url;
-      try { await replacement.decode(); } catch { return; }
-      if (frameCache.get(entry.file) !== entry || !image.isConnected) return;
-      replacement.dataset.displayLoaded = "true";
-      image.replaceWith(replacement);
-    });
-  }
-  pumpImageQueue();
+function upgradeFrameImages(entry) {
+  // Let the preview paint. Rapid clicks should skip full-size downloads entirely.
+  upgradeTimer = setTimeout(() => {
+    const previews = entry.frame.contentDocument.querySelectorAll("img[data-display-src]:not([data-display-loaded])");
+    for (const preview of previews) visiblePhotos.observe(preview);
+  }, 80);
 }
 
 function trimFrameCache() {
@@ -406,15 +368,6 @@ function prepareFrame(project, index) {
   return entry;
 }
 
-function prepareNextFrame(project, index) {
-  const nextIndex = (index + 1) % project.frames.length;
-  nextFile = project.frames[nextIndex].file;
-  const next = prepareFrame(project, nextIndex);
-  next.loaded.then((ready) => {
-    if (ready && next.file === nextFile) upgradeFrameImages(next, 0);
-  });
-}
-
 function renderFrame(index = 0) {
   const project = activeProject();
   if (!project?.frames?.length) return;
@@ -423,6 +376,7 @@ function renderFrame(index = 0) {
   const slide = project.frames[frameIndex];
   requestedFile = slide.file;
   nextFile = project.frames[(frameIndex + 1) % project.frames.length].file;
+  cancelImageUpgrades();
   const requestId = ++frameRequestId;
   stageArt.hidden = false;
   stageArt.setAttribute("aria-busy", "true");
@@ -446,8 +400,9 @@ function renderFrame(index = 0) {
     stage.style.setProperty("--gallery-ink", project.slug === "hc-andersen" ? "#fff" : "#2c2c2c");
     stageArt.setAttribute("aria-busy", "false");
     window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
-    upgradeFrameImages(entry, 1);
-    prepareNextFrame(project, entry.index);
+    upgradeFrameImages(entry);
+    // Only the small previews are fetched for the next slide and hovered projects.
+    prepareFrame(project, (entry.index + 1) % project.frames.length);
     trimFrameCache();
   };
   // A prepared frame switches within this click event, without loading a new
@@ -474,6 +429,7 @@ function returnToIndex(focusRow = true) {
   showingMobileHome = false;
   frameIndex = 0;
   frameRequestId += 1;
+  cancelImageUpgrades();
   requestedFile = nextFile = null;
   visibleEntry?.frame.classList.remove("is-ready");
   visibleEntry?.frame.setAttribute("aria-hidden", "true");
