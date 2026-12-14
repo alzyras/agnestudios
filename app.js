@@ -1,5 +1,5 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
-const GALLERY_VERSION = "20261212.4";
+const GALLERY_VERSION = "20261214.2";
 
 // For portrait photos, focus is the horizontal object-position (%) and
 // optional height limits are in vw. Screenshots without a crop stay intact.
@@ -92,18 +92,8 @@ let returnFocus = null;
 let frameRequestId = 0;
 // Keep the visible frame and a few decoded neighbours ready for instant swaps.
 const frameCache = new Map();
-const MAX_CACHED_FRAMES = 4;
-const pendingUpgrades = new Map();
-// Only decode full-size photos that are visible in the viewport.
-const visiblePhotos = new IntersectionObserver((changes, observer) => {
-  for (const { target, isIntersecting } of changes) {
-    if (!isIntersecting) continue;
-    observer.unobserve(target);
-    const src = target.dataset.displaySrc;
-    if (!target.dataset.displayLoaded && !pendingUpgrades.has(src)) void upgradeImage(target);
-  }
-});
-let upgradeTimer;
+const MAX_CACHED_FRAMES = 5;
+const saveData = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType);
 let visibleEntry = null;
 let requestedFile = null;
 let nextFile = null;
@@ -147,13 +137,29 @@ function layoutFrameCopy(frame) {
   const scale = Number(frameRoot(frame.contentDocument)?.dataset.frameScale) || 1;
   galleryCopy.style.setProperty("--copy-scale", Math.max(1, scale));
   stageArt.style.setProperty("--copy-height", `${galleryCopy.offsetHeight}px`);
+  const layout = getComputedStyle(stageArt);
+  const stacked = layout.getPropertyValue("--copy-stacked").trim() === "1";
+  const gap = 12;
+  // These single spreads must fit between the menu and the notes, even on
+  // wide displays where the full-bleed artboard extends past the viewport.
+  const spread = frame.contentDocument.querySelector("[data-fit-stage]");
+  if (spread) {
+    spread.style.removeProperty("transform");
+    if (!mobileGallery.matches) {
+      const rect = spread.getBoundingClientRect();
+      const top = list.offsetTop + list.offsetHeight + 20;
+      const reserve = stacked || galleryCopy.hidden ? 0 : galleryCopy.offsetHeight + gap;
+      const space = Math.max(1, frame.clientHeight - top - reserve - parseFloat(layout.paddingBottom));
+      const ratio = Math.min(1, (frame.clientWidth - 40) / rect.width, space / rect.height);
+      const dy = (top + space / 2 - (rect.top + rect.height / 2)) / scale;
+      spread.style.transform = `translateY(${dy}px) scale(${ratio})`;
+    }
+  }
   const boundary = frame.contentDocument.querySelector("[data-copy-boundary]");
   const artwork = boundary?.closest("[data-fit-copy]");
-  const gap = 12;
   if (artwork) {
     artwork.style.removeProperty("transform");
-    const layout = getComputedStyle(stageArt);
-    if (layout.getPropertyValue("--copy-stacked") !== "1") {
+    if (!stacked) {
       const art = boundary.getBoundingClientRect();
       const availableBottom = frame.clientHeight - galleryCopy.offsetHeight - parseFloat(layout.paddingBottom) - gap;
       const scaleToFit = Math.min(1, Math.max(.7, (availableBottom - art.top) / art.height));
@@ -206,7 +212,6 @@ function createPhoneLayout(frame, slide, root) {
     image.alt = sheet.childElementCount && sources.length === 1 ? "" : source.alt;
     image.draggable = false;
     image.dataset.displaySrc = source.dataset.displaySrc;
-    if (source.dataset.displayLoaded) image.dataset.displayLoaded = "true";
     image.src = source.src;
     return image;
   }
@@ -338,6 +343,7 @@ function prepareFrameInteractions(frame, slide) {
     root.toggleAttribute("data-portrait", portrait);
     frame.toggleAttribute("data-photo", portrait && !slide.sheet);
     frame.toggleAttribute("data-sheet", portrait && !!slide.sheet);
+    frame.toggleAttribute("data-reader", portrait && slide.sheet === "reader");
     root.toggleAttribute("data-mobile-crop", mobile);
     // Scale uniformly: show the whole work on phones, keep the desktop crop.
     const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
@@ -417,48 +423,16 @@ function readFrameCopy(frame, fallbackDescription) {
   return [description, credit].filter((block) => block.childElementCount > 0);
 }
 
-function cancelImageUpgrades() {
-  clearTimeout(upgradeTimer);
-  visiblePhotos.disconnect();
-  visiblePhotos.takeRecords();
-  for (const image of pendingUpgrades.values()) image.removeAttribute("src");
-  pendingUpgrades.clear();
-}
-
-async function upgradeImage(preview) {
-  // Decode in the same document without clearing the preview (notably in Safari).
-  const image = preview.cloneNode();
-  const src = preview.dataset.displaySrc;
-  pendingUpgrades.set(src, image);
-  image.fetchPriority = "high";
-  image.src = src;
+async function decodePhoto(image) {
+  // Use one sharp source from the first paint. Only fetch the tiny preview
+  // if the network or decoder fails, never as a visible intermediate step.
   try {
     await image.decode();
-    if (pendingUpgrades.get(src) !== image || !preview.isConnected) return;
-    // The copy layout may have resized the artwork during the download.
-    image.style.cssText = preview.style.cssText;
-    image.dataset.displayLoaded = "true";
-    preview.replaceWith(image);
-    // One decode for all pieces of a spread and for the rotated layout.
-    for (const copy of image.ownerDocument.images) {
-      if (copy === image || copy.dataset.displaySrc !== src) continue;
-      visiblePhotos.unobserve(copy);
-      copy.src = src;
-      copy.dataset.displayLoaded = "true";
-    }
   } catch {
-    // A cancelled or failed download leaves the preview in place.
-  } finally {
-    if (pendingUpgrades.get(src) === image) pendingUpgrades.delete(src);
+    if (!image.isConnected || !image.dataset.preview) return;
+    image.src = image.dataset.preview;
+    await image.decode().catch(() => {});
   }
-}
-
-function upgradeFrameImages(entry) {
-  // Let the preview paint. Rapid clicks should skip full-size downloads entirely.
-  upgradeTimer = setTimeout(() => {
-    const previews = entry.frame.contentDocument.querySelectorAll("img[data-display-src]:not([data-display-loaded])");
-    for (const preview of previews) visiblePhotos.observe(preview);
-  }, 80);
 }
 
 function trimFrameCache() {
@@ -488,10 +462,10 @@ function prepareFrame(project, index) {
   entry.loaded = new Promise((resolve) => {
     frame.addEventListener("load", async () => {
       if (frameCache.get(file) !== entry) return resolve(false);
+      await Promise.all([...frame.contentDocument.images].map(decodePhoto));
+      if (frameCache.get(file) !== entry) return resolve(false);
       entry.fit = prepareFrameInteractions(frame, slide);
       entry.copy = readFrameCopy(frame, project.galleryDescription);
-      await Promise.all([...frame.contentDocument.images].map((image) => image.decode().catch(() => {})));
-      if (frameCache.get(file) !== entry) return resolve(false);
       entry.ready = true;
       frame.dataset.prepared = "true";
       resolve(true);
@@ -511,7 +485,6 @@ function renderFrame(index = 0) {
   frameIndex = (index + project.frames.length) % project.frames.length;
   requestedFile = project.frames[frameIndex].file;
   nextFile = project.frames[(frameIndex + 1) % project.frames.length].file;
-  cancelImageUpgrades();
   const requestId = ++frameRequestId;
   stageArt.hidden = false;
   stageArt.setAttribute("aria-busy", "true");
@@ -536,9 +509,7 @@ function renderFrame(index = 0) {
     }
     stageArt.setAttribute("aria-busy", "false");
     window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
-    upgradeFrameImages(entry);
-    // Only the small previews are fetched for the next slide and hovered projects.
-    prepareFrame(project, (entry.index + 1) % project.frames.length);
+    if (!saveData) prepareFrame(project, (entry.index + 1) % project.frames.length);
     trimFrameCache();
   };
   // A prepared frame switches within this click event, without loading a new
@@ -564,7 +535,6 @@ function returnToIndex(focusRow = true) {
   showingMobileHome = false;
   frameIndex = 0;
   frameRequestId += 1;
-  cancelImageUpgrades();
   requestedFile = nextFile = null;
   visibleEntry?.frame.classList.remove("is-ready");
   visibleEntry?.frame.setAttribute("aria-hidden", "true");
@@ -606,14 +576,24 @@ function closeInfo() {
 
 renderProjectList();
 
+// WebKit suppresses :hover on neighbouring rows during a mouse drag.
+for (const row of document.querySelectorAll(".project-row, .about-contact a")) {
+  row.draggable = false;
+  row.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") row.classList.add("is-pointed");
+  });
+  row.addEventListener("pointerleave", () => row.classList.remove("is-pointed"));
+  row.addEventListener("pointercancel", () => row.classList.remove("is-pointed"));
+}
+
 list.addEventListener("pointerover", (event) => {
   if (event.pointerType === "touch") return;
-  clearTimeout(hoverTimer);
   const row = event.target.closest(".project-row[data-slug]");
   if (!row || row.contains(event.relatedTarget)) return;
+  clearTimeout(hoverTimer);
   hoverTimer = setTimeout(() => {
     const project = projects[Number(row.dataset.index)];
-    if (project.slug !== activeSlug) prepareFrame(project, 0);
+    if (!saveData && project.slug !== activeSlug) prepareFrame(project, 0);
   }, 70);
 });
 list.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
@@ -719,10 +699,6 @@ mobileGallery.addEventListener("change", (event) => syncHomeLayout(event.matches
 // WebKit can deliver the iframe resize before the parent changes orientation.
 portraitPhone.addEventListener("change", () => {
   for (const entry of frameCache.values()) entry.fit?.();
-  if (visibleEntry?.file === requestedFile) {
-    clearTimeout(upgradeTimer);
-    upgradeFrameImages(visibleEntry);
-  }
 });
 
 const preview = new URLSearchParams(location.search);
@@ -732,4 +708,14 @@ if (previewProject) {
   selectProject(previewProject, Number.isInteger(index) && index >= 0 && index < previewProject.frames.length ? index : 0);
 } else {
   syncHomeLayout(mobileGallery.matches);
+  // While the desktop index is idle, warm one cover at a time. Stop as soon
+  // as the visitor selects a project, so navigation takes priority.
+  if (!mobileGallery.matches && !saveData) {
+    setTimeout(async () => {
+      for (const project of projects) {
+        if (activeSlug || !infoView.hidden || document.hidden) break;
+        await prepareFrame(project, 0).loaded;
+      }
+    }, 350);
+  }
 }
