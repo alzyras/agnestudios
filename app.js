@@ -1,8 +1,8 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
 const GALLERY_VERSION = "20261214.2";
 
-// For portrait photos, focus is the horizontal object-position (%) and
-// optional height limits are in vw. Screenshots without a crop stay intact.
+// On phones, focus is the horizontal object-position (%) for full-bleed photos.
+// Editorial sheets keep their individual panels intact.
 const projects = [
   {
     slug: "amourlinen",
@@ -11,7 +11,7 @@ const projects = [
     secondDate: "2025-2026",
     description: "brand identity & visual collateral",
     frames: [
-      { file: "amourlinen-1.html", focus: 81, minHeight: 142 },
+      { file: "amourlinen-1.html", focus: 81 },
       { file: "amourlinen-2.html", sheet: "shop" },
       { file: "amourlinen-3.html", sheet: "campaign" },
       { file: "amourlinen-4.html", focus: 53 },
@@ -43,7 +43,7 @@ const projects = [
       { file: "sadria-metals-2.html", sheet: "pair" },
       { file: "sadria-metals-3.html", focus: 50 },
       { file: "sadria-metals-4.html", sheet: "pair" },
-      { file: "sadria-metals-5.html", focus: 54, minHeight: 148 },
+      { file: "sadria-metals-5.html", focus: 54 },
       { file: "sadria-metals-6.html", focus: 50 },
       { file: "sadria-metals-7.html" },
     ],
@@ -58,7 +58,7 @@ const projects = [
       { file: "hc-andersen-1.html", sheet: "stories" },
       { file: "hc-andersen-2.html", sheet: "reader" },
       { file: "hc-andersen-3.html", sheet: "book" },
-      { file: "hc-andersen-4.html", focus: 48, maxHeight: 130 },
+      { file: "hc-andersen-4.html", sheet: "site" },
     ],
   },
   {
@@ -72,7 +72,7 @@ const projects = [
     frames: [
       { file: "eddies-1.html", focus: 59 },
       { file: "eddies-2.html", focus: 49 },
-      { file: "eddies-3.html", focus: 50, maxHeight: 153 },
+      { file: "eddies-3.html", focus: 50 },
       { file: "eddies-4.html", focus: 52 },
       { file: "eddies-5.html" },
     ],
@@ -113,7 +113,7 @@ function renderProjectList() {
         <span class="project-line">
           <span class="project-cell project-number">${index + 1}</span>
           <span class="project-cell project-name">${project.name}</span>
-          <span id="date-${project.slug}" class="project-cell project-date">${project.firstDate}${project.firstDate !== project.secondDate ? `<span class="mobile-date-end">–${project.secondDate}</span>` : ""}</span>
+          <span id="date-${project.slug}" class="project-cell project-date">${project.firstDate}</span>
           <span class="project-cell project-end">${project.secondDate}</span>
           <span id="service-${project.slug}" class="project-cell project-description">${project.description}</span>
         </span>
@@ -196,8 +196,7 @@ function mobileArtworkBounds(root) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
-// In portrait, fill the space below the menu with a focal crop, or stack
-// intact panels along the original artwork's gutters. Landscape keeps the spread.
+// Stack editorial panels only in portrait. Landscape keeps the spread.
 const portraitPhone = window.matchMedia("(max-width: 600px) and (orientation: portrait)");
 
 function createPhoneLayout(frame, slide, root) {
@@ -220,8 +219,6 @@ function createPhoneLayout(frame, slide, root) {
     const image = photo();
     image.style.objectPosition = `${slide.focus}% center`;
     sheet.append(image);
-    frame.style.setProperty("--min-photo-height", `${slide.minHeight ?? 129}vw`);
-    frame.style.setProperty("--max-photo-height", `${slide.maxHeight ?? 182}vw`);
     return sheet;
   }
 
@@ -278,6 +275,10 @@ function createPhoneLayout(frame, slide, root) {
       panel([4284, 1815], [1725, 0, 4284, 1815]);
       height += gap;
       break;
+    case "site":
+      // Keep the entire webpage and a little of the forest on both sides.
+      panel([2400, 1180], [694, 0, 1650, 1180], bleed);
+      break;
     case "book":
       panel([4419, 2233], [0, 0, 2184, 1415]);
       panel([4419, 2233], [2227, 0, 4419, 2233]);
@@ -309,7 +310,7 @@ function prepareFrameInteractions(frame, slide) {
     .phone-sheet > img { inset: 0; width: 100%; height: 100%; }
     .phone-sheet > div { position: absolute; overflow: hidden; }
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
-    [data-portrait] { display: none; }
+    [data-phone-layout] { display: none; }
     /* Some exports leave the old number column outside their grouped menu. */
     [data-mobile-crop] > p[class~="w-[7px]"] { visibility: hidden; }
   `;
@@ -334,16 +335,18 @@ function prepareFrameInteractions(frame, slide) {
   let sheet;
   const fit = () => {
     const mobile = mobileGallery.matches;
-    const portrait = portraitPhone.matches && (slide.sheet != null || slide.focus != null);
-    if (portrait && !sheet) {
+    const photo = mobile && slide.focus != null;
+    const panels = portraitPhone.matches && !!slide.sheet;
+    const useSheet = photo || panels;
+    if (useSheet && !sheet) {
       sheet = createPhoneLayout(frame, slide, root);
       frameDocument.body.append(sheet);
     }
-    if (sheet) sheet.hidden = !portrait;
-    root.toggleAttribute("data-portrait", portrait);
-    frame.toggleAttribute("data-photo", portrait && !slide.sheet);
-    frame.toggleAttribute("data-sheet", portrait && !!slide.sheet);
-    frame.toggleAttribute("data-reader", portrait && slide.sheet === "reader");
+    if (sheet) sheet.hidden = !useSheet;
+    root.toggleAttribute("data-phone-layout", useSheet);
+    frame.toggleAttribute("data-photo", photo);
+    frame.toggleAttribute("data-sheet", panels);
+    frame.toggleAttribute("data-reader", panels && slide.sheet === "reader");
     root.toggleAttribute("data-mobile-crop", mobile);
     // Scale uniformly: show the whole work on phones, keep the desktop crop.
     const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
@@ -503,7 +506,7 @@ function renderFrame(index = 0) {
     stageArt.toggleAttribute("data-has-copy", !galleryCopy.hidden);
     stageArt.style.setProperty("--art-background", entry.frame.style.getPropertyValue("--paper-color"));
     layoutFrameCopy(entry.frame);
-    // A previous slide's notes may have scrolled the new photo above the viewport.
+    // A previous spread may have scrolled the new photo above the viewport.
     if (mobileGallery.matches && entry.frame.getBoundingClientRect().top < 0) {
       entry.frame.scrollIntoView({ block: "start" });
     }
@@ -611,7 +614,7 @@ list.addEventListener("click", (event) => {
 // horizontal swipe on the artwork changes slides.
 let swipeStart = null;
 stageArt.addEventListener("touchstart", (event) => {
-  swipeStart = mobileGallery.matches && event.touches.length === 1 && !galleryCopy.contains(event.target)
+  swipeStart = mobileGallery.matches && event.touches.length === 1
     ? event.touches[0] : null;
 }, { passive: true });
 stageArt.addEventListener("touchend", (event) => {
@@ -626,9 +629,8 @@ stageArt.addEventListener("touchend", (event) => {
   renderFrame(frameIndex + (dx < 0 ? 1 : -1));
 }, { passive: false });
 
-stageArt.addEventListener("click", (event) => {
+stageArt.addEventListener("click", () => {
   if (!activeSlug) return;
-  if (mobileGallery.matches && galleryCopy.contains(event.target)) return;
   renderFrame(frameIndex + 1);
 });
 
