@@ -146,6 +146,13 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 }
 .project-row[aria-pressed="true"] { color: #fff; }
 .project-row[aria-pressed="true"] .project-line { background: var(--active); }
+/* Hover moves the marker, not the selected project. */
+@media (hover: hover) {
+  .project-row:hover { color: #fff; }
+  .project-row:hover .project-line { background: var(--active); }
+  .project-list:hover .project-row:not(:hover) { color: inherit; }
+  .project-list:hover .project-row:not(:hover) .project-line { background: transparent; }
+}
 .mobile-date-end { display: none; }
 .project-row.is-selectable { cursor: pointer; }
 .project-cell { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
