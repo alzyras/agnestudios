@@ -139,13 +139,19 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   isolation: isolate;
 }
 .project-line {
+  background: var(--marker, transparent);
   display: grid;
   grid-template-columns: 8.424% 16.848% 25.136% 16.712% minmax(0, 1fr);
   align-items: start;
   width: 100%;
 }
-.project-row:is([aria-pressed="true"], .is-pointed) { color: #fff; }
-.project-row:is([aria-pressed="true"], .is-pointed) .project-line { background: var(--active); }
+/* The pointer takes the single marker temporarily; selection stays unchanged. */
+.project-row.is-pointed,
+.project-list:not(:has(.is-pointed)) .project-row[aria-pressed="true"] {
+  --marker: var(--active);
+  color: #fff;
+  text-shadow: none;
+}
 .project-row.is-selectable { cursor: pointer; }
 .project-cell { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .project-name, .project-date, .project-end, .project-description { padding-left: 0; }
@@ -272,7 +278,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .about-link { text-align: right; }
   .project-list { top: 0; }
   .project-row { align-items: center; font: inherit; }
-  .project-row:is([aria-pressed="true"], .is-pointed) { text-shadow: none; }
   .project-line { grid-template-columns: clamp(36px, 12%, 64px) 1fr; }
   .project-date, .project-end, .project-description, .gallery-copy { display: none; }
 
