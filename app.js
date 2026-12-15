@@ -86,7 +86,6 @@ const stageArt = document.querySelector("#stage-art");
 const galleryCopy = document.querySelector("#gallery-copy");
 const infoView = document.querySelector("#info-view");
 let activeSlug = null;
-let showingMobileHome = false;
 let frameIndex = 0;
 let returnFocus = null;
 let frameRequestId = 0;
@@ -484,7 +483,6 @@ function prepareFrame(project, index) {
 function renderFrame(index = 0) {
   const project = activeProject();
   if (!project?.frames?.length) return;
-  showingMobileHome = false;
   frameIndex = (index + project.frames.length) % project.frames.length;
   requestedFile = project.frames[frameIndex].file;
   nextFile = project.frames[(frameIndex + 1) % project.frames.length].file;
@@ -507,9 +505,7 @@ function renderFrame(index = 0) {
     stageArt.style.setProperty("--art-background", entry.frame.style.getPropertyValue("--paper-color"));
     layoutFrameCopy(entry.frame);
     // A previous spread may have scrolled the new photo above the viewport.
-    if (mobileGallery.matches && entry.frame.getBoundingClientRect().top < 0) {
-      entry.frame.scrollIntoView({ block: "start" });
-    }
+    if (mobileGallery.matches && window.scrollY > 0) window.scrollTo(0, 0);
     stageArt.setAttribute("aria-busy", "false");
     window.portfolioAnalytics?.showFrame(project.slug, entry.index + 1);
     if (!saveData) prepareFrame(project, (entry.index + 1) % project.frames.length);
@@ -535,7 +531,6 @@ function selectProject(project, index = 0) {
 function returnToIndex(focusRow = true) {
   const selectedRow = list.querySelector(`.project-row[data-slug="${activeSlug}"]`);
   activeSlug = null;
-  showingMobileHome = false;
   frameIndex = 0;
   frameRequestId += 1;
   requestedFile = nextFile = null;
@@ -688,16 +683,6 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") returnToIndex();
 });
 
-function syncHomeLayout(mobile) {
-  if (mobile && !activeSlug) {
-    selectProject(projects[0]);
-    showingMobileHome = true;
-  } else if (!mobile && showingMobileHome) {
-    returnToIndex(false);
-  }
-}
-
-mobileGallery.addEventListener("change", (event) => syncHomeLayout(event.matches));
 // WebKit can deliver the iframe resize before the parent changes orientation.
 portraitPhone.addEventListener("change", () => {
   for (const entry of frameCache.values()) entry.fit?.();
@@ -709,7 +694,6 @@ if (previewProject) {
   const index = Number(preview.get("frame")) - 1;
   selectProject(previewProject, Number.isInteger(index) && index >= 0 && index < previewProject.frames.length ? index : 0);
 } else {
-  syncHomeLayout(mobileGallery.matches);
   // While the desktop index is idle, warm one cover at a time. Stop as soon
   // as the visitor selects a project, so navigation takes priority.
   if (!mobileGallery.matches && !saveData) {

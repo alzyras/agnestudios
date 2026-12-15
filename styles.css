@@ -244,15 +244,15 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   }
   /* The menu floats above the image; only its controls intercept taps. */
   .stage {
-    --project-row-height: 26px;
-    --menu-height: calc(var(--project-count) * var(--project-row-height) + var(--nav-height) + 6px);
+    --project-list-top: max(12px, env(safe-area-inset-top));
+    --project-row-height: 20px;
+    --list-space: calc(var(--project-list-bottom) + 12px);
+    --menu-height: calc(var(--list-space) + var(--nav-height));
     -webkit-tap-highlight-color: transparent;
   }
   .stage .base-canvas {
     position: fixed;
-    top: auto;
-    height: var(--menu-height);
-    text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 7px #fff;
+    height: auto;
   }
   .masthead, .project-list, .about-header {
     left: max(var(--gutter), env(safe-area-inset-left));
@@ -274,9 +274,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     min-width: 44px;
     font: inherit;
   }
-  .masthead button, .project-row { text-shadow: inherit; }
   .about-link { text-align: right; }
-  .project-list { top: 0; }
   .project-row { align-items: center; font: inherit; }
   .project-line { grid-template-columns: clamp(36px, 12%, 64px) 1fr; }
   .project-date, .project-end, .project-description, .gallery-copy { display: none; }
@@ -304,9 +302,9 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     --phone-width: none;
     --phone-ratio: var(--sheet-ratio);
   }
-  /* Let the last panel of a long spread scroll clear of the menu. */
+  /* Keep the edges of editorial spreads clear of both menus. */
   .stage-art .project-frame.is-ready:not([data-photo]) {
-    margin-bottom: var(--menu-height);
+    margin-block: var(--list-space) var(--nav-height);
   }
   .stage-art .project-frame[data-reader] {
     --phone-width: calc((100dvh - var(--menu-height)) * var(--sheet-ratio));
