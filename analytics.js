@@ -85,12 +85,18 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
+    // Restore the choice made in the original analytics preferences panel.
+    let choice;
     try {
-      if (localStorage.getItem("agnesiup.analytics") === "decline") return;
+      choice = localStorage.getItem("agnesiup.analytics");
+      if (choice === "decline") return;
     } catch { /* Analytics storage remains disabled if preferences cannot be read. */ }
 
     cleanPageAddress();
-    gtag("consent", "default", denied);
+    gtag("consent", "default", {
+      ...denied,
+      analytics_storage: choice === "allow" ? "granted" : "denied",
+    });
     gtag("js", new Date());
     gtag("set", { page_location: entryUrl, page_referrer: entryReferrer });
     gtag("config", measurementId, {
