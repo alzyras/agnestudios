@@ -85,7 +85,8 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    // Restore the choice made in the original analytics preferences panel.
+    // Only a missing preference (null) uses the site default. An unreadable
+    // preference (undefined) or an unknown value keeps storage disabled.
     let choice;
     try {
       choice = localStorage.getItem("agnesiup.analytics");
@@ -95,7 +96,7 @@
     cleanPageAddress();
     gtag("consent", "default", {
       ...denied,
-      analytics_storage: choice === "allow" ? "granted" : "denied",
+      analytics_storage: choice === null || choice === "allow" ? "granted" : "denied",
     });
     gtag("js", new Date());
     gtag("set", { page_location: entryUrl, page_referrer: entryReferrer });
