@@ -134,7 +134,6 @@ function frameRoot(frameDocument) {
 
 function layoutFrameCopy(frame) {
   const scale = Number(frameRoot(frame.contentDocument)?.dataset.frameScale) || 1;
-  galleryCopy.style.setProperty("--copy-scale", Math.max(1, scale));
   stageArt.style.setProperty("--copy-height", `${galleryCopy.offsetHeight}px`);
   const layout = getComputedStyle(stageArt);
   const stacked = layout.getPropertyValue("--copy-stacked").trim() === "1";
@@ -410,13 +409,6 @@ function readFrameCopy(frame, fallbackDescription) {
       const paragraph = document.createElement("p");
       paragraph.textContent = source.textContent.trim();
       paragraph.style.setProperty("--copy-ink", type.color);
-      paragraph.style.setProperty("--copy-size", type.fontSize);
-      paragraph.style.setProperty("--copy-family", type.fontFamily);
-      paragraph.style.setProperty("--copy-weight", type.fontWeight);
-      paragraph.style.setProperty("--copy-style", type.fontStyle);
-      paragraph.style.setProperty("--copy-leading", type.lineHeight === "normal"
-        ? "normal"
-        : String(parseFloat(type.lineHeight) / parseFloat(type.fontSize)));
       const inset = Number.parseFloat(source.style.left) / ARTBOARD.width * 100;
       credit.style.setProperty("--credit-inset", `${inset}vw`);
       credit.append(paragraph);

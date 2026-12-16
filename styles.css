@@ -72,7 +72,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 }
 .project-frame.is-ready { opacity: 1; }
 .gallery-copy {
-  --copy-type-scale: var(--copy-scale, 1);
+  font: 400 12px/14px Arial, Helvetica, sans-serif;
   position: relative;
   z-index: 1;
   display: grid;
@@ -90,10 +90,6 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   margin: 0;
   color: var(--copy-ink, var(--ink));
 }
-.gallery-credit p {
-  font: var(--copy-style, normal) var(--copy-weight, 400) calc(var(--copy-size, 12px) * var(--copy-type-scale))/var(--copy-leading, normal) var(--copy-family, Arial);
-}
-.gallery-description { font: 400 12px/14px Arial, Helvetica, sans-serif; }
 .gallery-description p + p { margin-top: 1lh; }
 /* Keep natural word spacing when the text column is narrow. */
 @media (min-width: 901px) {
@@ -229,7 +225,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     }
   }
   .stage-art[data-has-copy] .project-frame.is-ready { height: var(--compact-art-height); }
-  .gallery-copy { --copy-type-scale: 1; grid-template-columns: 1fr; gap: .75em; }
+  .gallery-copy { grid-template-columns: 1fr; gap: .75em; }
   .gallery-credit { padding-inline-start: 0; }
   .gallery-copy p { color: var(--ink); }
 }
