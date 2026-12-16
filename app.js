@@ -1,5 +1,5 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
-const GALLERY_VERSION = "20261214.2";
+const GALLERY_VERSION = "20261216.1";
 
 // On phones, focus is the horizontal object-position (%) for full-bleed photos.
 // Editorial sheets keep their individual panels intact.
@@ -15,7 +15,7 @@ const projects = [
       { file: "amourlinen-2.html", sheet: "shop" },
       { file: "amourlinen-3.html", sheet: "campaign" },
       { file: "amourlinen-4.html", focus: 53 },
-      { file: "amourlinen-5.html", sheet: "campaign" },
+      { file: "amourlinen-5.html", sheet: "campaign", stripHeight: 1264 },
     ],
   },
   {
@@ -246,10 +246,12 @@ function createPhoneLayout(frame, slide, root) {
       }
       height += gap;
       break;
-    case "campaign":
-      for (const x of [0, 2223]) panel([4416, 1546], [x, 0, x + 2193, 1546]);
+    case "campaign": {
+      const h = slide.stripHeight ?? 1546;
+      for (const x of [0, 2223]) panel([4416, h], [x, 0, x + 2193, h]);
       height += gap;
       break;
+    }
     case "covers":
       panel([1190, 1514], null, { x: 0, width: 80, space: 0, index: 1 });
       panel([2283, 2946], null, { x: 14, width: 86 });
