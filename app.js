@@ -1,5 +1,5 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
-const GALLERY_VERSION = "20261216.1";
+const GALLERY_VERSION = "20261216.2";
 
 // On phones, focus is the horizontal object-position (%) for full-bleed photos.
 // Editorial sheets keep their individual panels intact.
