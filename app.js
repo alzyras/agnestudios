@@ -39,7 +39,7 @@ const projects = [
     location: "Copenhagen",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", sheet: "studio" },
+      { file: "sadria-metals-1.html", sheet: "studio", film: "assets/video/sadria-clara" },
       { file: "sadria-metals-2.html", sheet: "pair" },
       { file: "sadria-metals-3.html", focus: 50 },
       { file: "sadria-metals-4.html", sheet: "pair" },
@@ -267,7 +267,7 @@ function createPhoneLayout(frame, slide, root, page) {
         sheet.replaceChildren(image);
         return sheet;
       }
-      panel([1512, 982]);
+      panel([16, 9]);
       break;
     case "pair":
       panel([1554, 2155]);
@@ -337,6 +337,17 @@ function prepareFrameInteractions(frame, slide) {
     .phone-sheet > div > div { position: absolute; overflow: hidden; }
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
     [data-phone-layout] { display: none; }
+    .campaign-film {
+      position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover;
+      pointer-events: none; opacity: 0; transition: opacity 320ms ease;
+    }
+    .campaign-film.playing { opacity: 1; }
+    .phone-sheet:not([hidden]) ~ .campaign-film {
+      height: 56.25vw; top: 50%; transform: translateY(-50%);
+    }
+    .phone-sheet[data-page="1"]:not([hidden]) ~ .campaign-film {
+      width: 100vh; height: 100vw; left: 50%; transform: translate(-50%, -50%) rotate(90deg);
+    }
     /* Some exports leave the old number column outside their grouped menu. */
     p[class~="left-[20px]"][class~="w-[7px]"] { display: none; }
   `;
@@ -371,7 +382,7 @@ function prepareFrameInteractions(frame, slide) {
       sheet?.remove();
       sheet = createPhoneLayout(frame, slide, root, page);
       sheet.dataset.page = page;
-      frameDocument.body.append(sheet);
+      frameDocument.body.insertBefore(sheet, frameDocument.querySelector(".campaign-film"));
     }
     if (sheet) sheet.hidden = !useSheet;
     root.toggleAttribute("data-phone-layout", useSheet);
@@ -471,6 +482,36 @@ function trimFrameCache() {
   }
 }
 
+// Keep a single player above the still in both phone views. Cached frames
+// only get a video source when actually shown, never on hover or preload.
+function syncFilm() {
+  const entry = visibleEntry;
+  if (!entry) return;
+  const { film } = entry.project.frames[entry.index];
+  if (!film) return;
+  if (document.hidden || !infoView.hidden) {
+    entry.video?.pause();
+    return;
+  }
+  if (!entry.video) {
+    const doc = entry.frame.contentDocument;
+    const video = doc.createElement("video");
+    video.className = "campaign-film";
+    video.setAttribute("aria-label", "Sadria Metals studio campaign");
+    video.muted = video.defaultMuted = true;
+    video.loop = video.playsInline = true;
+    video.addEventListener("playing", () => video.classList.add("playing"));
+    video.addEventListener("error", () => video.classList.remove("playing"));
+    doc.body.append(video);
+    video.src = `${film}-${mobileGallery.matches || saveData ? 1280 : 1920}.mp4`;
+    entry.video = video;
+  }
+  // Muted playback may still be blocked in low power mode. Keep the still.
+  entry.video.play().catch(() => {});
+}
+
+document.addEventListener("visibilitychange", syncFilm);
+
 function prepareFrame(project, index) {
   const slide = project.frames[index];
   const file = slide.file;
@@ -519,6 +560,7 @@ function renderFrame(index = 0, page = 0) {
   const show = () => {
     if (requestId !== frameRequestId || frameCache.get(entry.file) !== entry) return;
     if (visibleEntry && visibleEntry !== entry) {
+      visibleEntry.video?.pause();
       visibleEntry.frame.classList.remove("is-ready");
       visibleEntry.frame.setAttribute("aria-hidden", "true");
     }
@@ -528,6 +570,7 @@ function renderFrame(index = 0, page = 0) {
       entry.fit();
     }
     entry.frame.classList.add("is-ready");
+    syncFilm();
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
     galleryCopy.hidden = entry.copy.length === 0;
@@ -564,6 +607,7 @@ function returnToIndex(focusRow = true) {
   frameIndex = 0;
   frameRequestId += 1;
   requestedFile = nextFile = null;
+  visibleEntry?.video?.pause();
   visibleEntry?.frame.classList.remove("is-ready");
   visibleEntry?.frame.setAttribute("aria-hidden", "true");
   visibleEntry = null;
@@ -589,6 +633,7 @@ function openInfo() {
   if (!infoView.hidden) return;
   returnFocus = document.activeElement;
   infoView.hidden = false;
+  syncFilm();
   document.body.classList.add("is-view-open");
   infoView.scrollTop = 0;
   infoView.querySelector("#info-title")?.focus();
@@ -597,6 +642,7 @@ function openInfo() {
 
 function closeInfo() {
   infoView.hidden = true;
+  syncFilm();
   document.body.classList.remove("is-view-open");
   if (returnFocus instanceof HTMLElement && document.contains(returnFocus)) returnFocus.focus();
   returnFocus = null;
