@@ -1,5 +1,5 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
-const GALLERY_VERSION = "20261216.4";
+const GALLERY_VERSION = "20261217.6";
 
 // On phones, focus is the horizontal object-position (%) for full-bleed photos.
 // Editorial sheets keep their individual panels intact.
@@ -138,6 +138,23 @@ function layoutFrameCopy(frame) {
   const layout = getComputedStyle(stageArt);
   const stacked = layout.getPropertyValue("--copy-stacked").trim() === "1";
   const gap = 12;
+  // Fit each cover inside its own half, clear of the menu and left-hand copy.
+  const covers = frame.contentDocument.querySelectorAll("[data-cover]");
+  if (covers.length && !mobileGallery.matches) {
+    const board = frameRoot(frame.contentDocument).getBoundingClientRect();
+    const top = list.offsetTop + list.offsetHeight + 20;
+    const half = frame.clientWidth / 2;
+    for (const cover of covers) {
+      const left = cover.dataset.cover === "left";
+      const notes = left && !stacked ? galleryCopy.offsetHeight + gap : 0;
+      const space = Math.max(1, frame.clientHeight - top - notes - parseFloat(layout.paddingBottom));
+      const width = half * (left ? .6 : .9);
+      cover.style.left = `${(half * (left ? .5 : 1.5) - width / 2 - board.left) / scale}px`;
+      cover.style.top = `${(top - board.top) / scale}px`;
+      cover.style.width = `${width / scale}px`;
+      cover.style.height = `${space / scale}px`;
+    }
+  }
   // These single spreads must fit between the menu and the notes, even on
   // wide displays where the full-bleed artboard extends past the viewport.
   const spread = frame.contentDocument.querySelector("[data-fit-stage]");
@@ -251,8 +268,9 @@ function createPhoneLayout(frame, slide, root, page) {
   let width = 100;
   switch (slide.sheet) {
     case "covers":
-      width = 90.5;
-      for (const index of [1, 0]) panel([761, 982], undefined, (1 - index - page) * 102.5, 100, 0, index);
+      sheet.dataset.covers = "";
+      width = 85;
+      panel([2480, 3155], undefined, 0, 100, 0, 1 - page);
       break;
     case "feature":
       panel([3400, 2208], page ? [1829, 0, 3400, 2208] : [0, 0, 1829, 2208]);
@@ -331,6 +349,7 @@ function prepareFrameInteractions(frame, slide) {
     img { -webkit-user-drag: none; }
     [data-mobile-crop] img { object-fit: cover; }
     .phone-sheet { position: absolute; inset: 0; overflow: hidden; }
+    .phone-sheet[data-covers] img { object-fit: contain; }
     .phone-sheet > img { inset: 0; width: 100%; height: 100%; }
     .phone-sheet:not([hidden]) { display: grid; place-items: center; }
     .phone-sheet > div { position: relative; container-type: inline-size; }
@@ -366,12 +385,18 @@ function prepareFrameInteractions(frame, slide) {
   root.style.position = "absolute";
   // The embedded Figma exports can already be scaled when the frame loads.
   root.style.transform = "none";
+  for (const cover of root.querySelectorAll("[data-cover]")) cover.dataset.originalStyle = cover.style.cssText;
   const artwork = mobileArtworkBounds(root);
   frame.style.setProperty("--art-ratio", artwork.width / artwork.height);
 
   let sheet;
   const fit = () => {
     const mobile = mobileGallery.matches;
+    if (mobile && slide.sheet === "covers") {
+      for (const cover of root.querySelectorAll("[data-cover]")) {
+        cover.style.cssText = cover.dataset.originalStyle;
+      }
+    }
     const page = portraitPhone.matches ? Number(frame.dataset.page || 0) : 0;
     const paired = portraitPhone.matches && slide.sheet === "pair" && page === 1;
     const photo = mobile && (slide.focus != null || paired ||
