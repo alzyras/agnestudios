@@ -7,8 +7,7 @@ const projects = [
   {
     slug: "amourlinen",
     name: "AmourLinen",
-    firstDate: "2025-2026",
-    secondDate: "2025-2026",
+    date: "2025-2026",
     description: "brand identity & visual collateral",
     frames: [
       { file: "amourlinen-1.html", focus: 81 },
@@ -21,8 +20,7 @@ const projects = [
   {
     slug: "lamu-slenis",
     name: "Lamu Slenis",
-    firstDate: "2025",
-    secondDate: "2026",
+    date: "2025-2026",
     description: "digital publication design",
     frames: [
       { file: "lamu-slenis-1.html", sheet: "covers" },
@@ -35,8 +33,7 @@ const projects = [
   {
     slug: "sadria-metals",
     name: "Sadria Metals",
-    firstDate: "2024-2025",
-    secondDate: "2024-2025",
+    date: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
       { file: "sadria-metals-1.html", focus: 100 },
@@ -51,8 +48,7 @@ const projects = [
   {
     slug: "hc-andersen",
     name: "HC Andersen",
-    firstDate: "2025",
-    secondDate: "2025",
+    date: "2025",
     description: "digital design & illustration",
     frames: [
       { file: "hc-andersen-1.html", sheet: "stories" },
@@ -64,8 +60,7 @@ const projects = [
   {
     slug: "eddies",
     name: "Eddie’s",
-    firstDate: "2025",
-    secondDate: "2025",
+    date: "2025",
     description: "brand identity & packaging",
     // Brand introduction from the Eddie’s guidelines in Figma (4044:2790).
     galleryDescription: "At Eddie’s, our branding is inspired by a sense of playfulness and nostalgia—like a childhood daydream, but with a refined twist. We believe chocolate should bring a little joy, not just in taste but in the experience of unwrapping it. That’s why every detail, from our packaging to our playful messaging, is designed to spark curiosity and a smile.",
@@ -112,8 +107,7 @@ function renderProjectList() {
         <span class="project-line">
           <span class="project-cell project-number">${index + 1}</span>
           <span class="project-cell project-name">${project.name}</span>
-          <span id="date-${project.slug}" class="project-cell project-date">${project.firstDate}</span>
-          <span class="project-cell project-end">${project.secondDate}</span>
+          <span id="date-${project.slug}" class="project-cell project-date">${project.date}</span>
           <span id="service-${project.slug}" class="project-cell project-description">${project.description}</span>
         </span>
       </${interactiveRows.has(index) ? "button" : "div"}>
