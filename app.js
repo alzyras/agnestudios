@@ -332,7 +332,7 @@ function prepareFrameInteractions(frame, slide) {
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
     [data-phone-layout] { display: none; }
     /* Some exports leave the old number column outside their grouped menu. */
-    [data-mobile-crop] > p[class~="w-[7px]"] { visibility: hidden; }
+    p[class~="left-[20px]"][class~="w-[7px]"] { display: none; }
   `;
   frameDocument.head.append(interactionStyle);
   for (const image of frameDocument.images) image.draggable = false;

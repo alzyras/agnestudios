@@ -189,8 +189,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
 .about-cta a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .about-portrait { display: flex; align-items: flex-end; padding-left: 3px; margin: auto 0 0; }
 .about-portrait-image {
-  flex: 0 0 min(59.85%, 436px);
-  width: min(59.85%, 436px);
+  flex: none;
+  width: min(51%, 370px);
   display: block;
   height: auto;
 }
@@ -324,7 +324,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .about-services { grid-row: 3; margin-top: 32px; }
   .service-category + .service-category { margin-top: 5px; }
   .about-portrait { grid-row: 4; display: block; margin: 36px 0 0; padding-left: 0; }
-  .about-portrait-image { width: 100%; max-width: 440px; }
+  .about-portrait-image { width: min(85%, 374px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
