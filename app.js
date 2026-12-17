@@ -8,6 +8,7 @@ const projects = [
     slug: "amourlinen",
     name: "AmourLinen",
     date: "2025-2026",
+    location: "Vilnius",
     description: "brand identity & visual collateral",
     frames: [
       { file: "amourlinen-1.html", focus: 81 },
@@ -20,7 +21,8 @@ const projects = [
   {
     slug: "lamu-slenis",
     name: "Lamu Slenis",
-    date: "2025-2026",
+    date: "2025",
+    location: "Vilnius",
     description: "digital publication design",
     frames: [
       { file: "lamu-slenis-1.html", sheet: "covers", pages: 2 },
@@ -34,6 +36,7 @@ const projects = [
     slug: "sadria-metals",
     name: "Sadria Metals",
     date: "2024-2025",
+    location: "Copenhagen",
     description: "creative direction & brand identity",
     frames: [
       { file: "sadria-metals-1.html", sheet: "studio" },
@@ -49,6 +52,7 @@ const projects = [
     slug: "hc-andersen",
     name: "HC Andersen",
     date: "2025",
+    location: "Copenhagen",
     description: "digital design & illustration",
     frames: [
       { file: "hc-andersen-1.html", sheet: "stories" },
@@ -61,6 +65,7 @@ const projects = [
     slug: "eddies",
     name: "Eddie’s",
     date: "2025",
+    location: "Copenhagen",
     description: "brand identity & packaging",
     // Brand introduction from the Eddie’s guidelines in Figma (4044:2790).
     galleryDescription: "At Eddie’s, our branding is inspired by a sense of playfulness and nostalgia—like a childhood daydream, but with a refined twist. We believe chocolate should bring a little joy, not just in taste but in the experience of unwrapping it. That’s why every detail, from our packaging to our playful messaging, is designed to spark curiosity and a smile.",
@@ -101,7 +106,7 @@ function renderProjectList() {
         class="project-row${interactiveRows.has(index) ? " is-selectable" : ""}"
         ${interactiveRows.has(index) ? 'type="button"' : ""}
         data-index="${index}"
-        aria-describedby="date-${project.slug} service-${project.slug}"
+        aria-describedby="date-${project.slug} service-${project.slug} location-${project.slug}"
         ${project.frames ? `data-slug="${project.slug}"` : ""}
         ${interactiveRows.has(index) ? `aria-label="Select ${project.name}" aria-pressed="false"` : 'aria-disabled="true"'}>
         <span class="project-line">
@@ -109,6 +114,7 @@ function renderProjectList() {
           <span class="project-cell project-name">${project.name}</span>
           <span id="date-${project.slug}" class="project-cell project-date">${project.date}</span>
           <span id="service-${project.slug}" class="project-cell project-description">${project.description}</span>
+          <span id="location-${project.slug}" class="project-cell project-location">${project.location}</span>
         </span>
       </${interactiveRows.has(index) ? "button" : "div"}>
     `).join("")}
