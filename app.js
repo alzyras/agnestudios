@@ -43,7 +43,7 @@ const projects = [
       { file: "sadria-metals-2.html", sheet: "pair" },
       { file: "sadria-metals-3.html", focus: 50 },
       { file: "sadria-metals-4.html", sheet: "pair" },
-      { file: "sadria-metals-5.html", focus: 54 },
+      { file: "sadria-metals-5.html", focus: 39 },
       { file: "sadria-metals-6.html", focus: 50 },
       { file: "sadria-metals-7.html" },
     ],
