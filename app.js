@@ -11,7 +11,7 @@ const projects = [
     description: "brand identity & visual collateral",
     frames: [
       { file: "amourlinen-1.html", focus: 81 },
-      { file: "amourlinen-2.html", sheet: "shop" },
+      { file: "amourlinen-2.html", sheet: "shop", pages: 2 },
       { file: "amourlinen-3.html", sheet: "campaign" },
       { file: "amourlinen-4.html", focus: 53 },
       { file: "amourlinen-5.html", sheet: "campaign", stripHeight: 1264 },
@@ -23,11 +23,11 @@ const projects = [
     date: "2025-2026",
     description: "digital publication design",
     frames: [
-      { file: "lamu-slenis-1.html", sheet: "covers" },
-      { file: "lamu-slenis-2.html", sheet: "feature" },
-      { file: "lamu-slenis-3.html", sheet: "spread" },
-      { file: "lamu-slenis-4.html", sheet: "spread" },
-      { file: "lamu-slenis-5.html", sheet: "spread" },
+      { file: "lamu-slenis-1.html", sheet: "covers", pages: 2 },
+      { file: "lamu-slenis-2.html", sheet: "feature", pages: 2 },
+      { file: "lamu-slenis-3.html", sheet: "spread", pages: 2 },
+      { file: "lamu-slenis-4.html", sheet: "spread", pages: 2 },
+      { file: "lamu-slenis-5.html", sheet: "spread", pages: 2 },
     ],
   },
   {
@@ -36,7 +36,7 @@ const projects = [
     date: "2024-2025",
     description: "creative direction & brand identity",
     frames: [
-      { file: "sadria-metals-1.html", focus: 100 },
+      { file: "sadria-metals-1.html", sheet: "studio" },
       { file: "sadria-metals-2.html", sheet: "pair" },
       { file: "sadria-metals-3.html", focus: 50 },
       { file: "sadria-metals-4.html", sheet: "pair" },
@@ -52,7 +52,7 @@ const projects = [
     description: "digital design & illustration",
     frames: [
       { file: "hc-andersen-1.html", sheet: "stories" },
-      { file: "hc-andersen-2.html", sheet: "reader" },
+      { file: "hc-andersen-2.html", sheet: "reader", pages: 3 },
       { file: "hc-andersen-3.html", sheet: "book" },
       { file: "hc-andersen-4.html", sheet: "site" },
     ],
@@ -188,98 +188,122 @@ function mobileArtworkBounds(root) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
-// Stack editorial panels only in portrait. Landscape keeps the spread.
+// A phone page is a view of an existing slide, not a second download.
+// Keep desktop frame numbers stable for direct links and rotation.
 const portraitPhone = window.matchMedia("(max-width: 600px) and (orientation: portrait)");
+const phoneOrder = {
+  "sadria-metals": [[0], [0, 1], [1, 0], [1, 1], [2], [3, 0], [3, 1], [5], [4], [6]],
+};
+let phonePage = 0;
 
-function createPhoneLayout(frame, slide, root) {
+function advanceFrame(direction) {
+  const project = activeProject();
+  if (!project) return;
+  if (!portraitPhone.matches) return renderFrame(frameIndex + direction);
+  const order = phoneOrder[project.slug] ?? project.frames.flatMap((slide, i) =>
+    Array.from({ length: slide.pages ?? 1 }, (_, page) => [i, page]));
+  const current = order.findIndex(([i, page = 0]) => i === frameIndex && page === phonePage);
+  const [i, page = 0] = order[(current + direction + order.length) % order.length];
+  renderFrame(i, page);
+}
+
+function createPhoneLayout(frame, slide, root, page) {
   const doc = root.ownerDocument;
   const sources = root.querySelectorAll("img[data-display-src]");
   const sheet = doc.createElement("div");
   sheet.className = "phone-sheet";
-
   function photo(index = 0) {
-    const source = sources[index];
     const image = doc.createElement("img");
-    image.alt = sheet.childElementCount && sources.length === 1 ? "" : source.alt;
+    image.alt = sources[index].alt;
     image.draggable = false;
-    image.dataset.displaySrc = source.dataset.displaySrc;
-    image.src = source.src;
+    image.src = sources[index].src;
     return image;
   }
-
-  if (slide.focus != null) {
-    const image = photo();
-    image.style.objectPosition = `${slide.focus}% center`;
+  if (slide.focus != null || (slide.sheet === "pair" && page)) {
+    const image = photo(slide.sheet === "pair" ? 1 : 0);
+    image.style.objectPosition = `${slide.focus ?? 50}% center`;
     sheet.append(image);
     return sheet;
   }
 
-  // Crops are [left, top, right, bottom] in source pixels. Layout units are
-  // percentages of the screen width, so previews and originals align exactly.
-  const gap = 2.4;
-  const bleed = { x: 0, width: 100, space: 0 };
+  // Crop in source coordinates. Each group scales uniformly to the space
+  // between the two menus, even on shorter phones.
+  const group = doc.createElement("div");
+  sheet.append(group);
   let height = 0;
-  function panel([w, h], crop, { x = gap, width = 100 - 2 * gap, space = gap, index = 0 } = {}) {
-    const [left, top, right, bottom] = crop ?? [0, 0, w, h];
-    const scale = width / (right - left);
+  function panel([w, h], [left, top, right, bottom] = [0, 0, w, h], x = 0, width = 100, y = height, index = 0) {
     const tile = doc.createElement("div");
     const image = photo(index);
+    const scale = width / (right - left);
     const tileHeight = (bottom - top) * scale;
-    tile.style.cssText = `left:${x}vw; top:${height + space}vw; width:${width}vw; height:${tileHeight}vw`;
-    image.style.cssText = `left:${-left * scale}vw; top:${-top * scale}vw; width:${w * scale}vw; height:${h * scale}vw`;
+    tile.style.cssText = `left:${x}cqw;top:${y}cqw;width:${width}cqw;height:${tileHeight}cqw`;
+    image.style.cssText = `left:${-left * scale}cqw;top:${-top * scale}cqw;width:${w * scale}cqw;height:${h * scale}cqw`;
     tile.append(image);
-    sheet.append(tile);
-    height += space + tileHeight;
+    group.append(tile);
+    height = Math.max(height, y + tileHeight);
   }
-
+  let width = 100;
   switch (slide.sheet) {
-    case "shop":
-      for (const y of [0, 1115]) {
-        for (const x of [0, 1702]) panel([3369, 2195], [x, y, x + 1667, y + 1079]);
-      }
-      height += gap;
-      break;
-    case "campaign": {
-      const h = slide.stripHeight ?? 1546;
-      for (const x of [0, 2223]) panel([4416, h], [x, 0, x + 2193, h]);
-      height += gap;
-      break;
-    }
     case "covers":
-      panel([1190, 1514], null, { x: 0, width: 80, space: 0, index: 1 });
-      panel([2283, 2946], null, { x: 14, width: 86 });
+      width = 90.5;
+      for (const index of [1, 0]) panel([761, 982], undefined, (1 - index - page) * 102.5, 100, 0, index);
       break;
     case "feature":
-      panel([4536, 2946], [2444, 0, 4536, 2946], bleed);
-      panel([4536, 2946], [0, 0, 2442, 2946], bleed);
+      panel([3400, 2208], page ? [1829, 0, 3400, 2208] : [0, 0, 1829, 2208]);
       break;
     case "spread":
-      for (const x of [0, 1622]) panel([3244, 2107], [x, 0, x + 1622, 2107], bleed);
+      panel([3244, 2107], [page * 1622, 0, (page + 1) * 1622, 2107]);
+      break;
+    case "studio":
+      if (page) {
+        const image = photo();
+        image.style.cssText = "width:100vh;height:100vw;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)";
+        sheet.replaceChildren(image);
+        return sheet;
+      }
+      panel([1512, 982]);
       break;
     case "pair":
-      panel([1554, 2155], null, { x: 14, width: 72, space: 0 });
-      panel([2283, 2946], null, { x: 0, width: 100, index: 1 });
+      panel([1554, 2155]);
       break;
+    case "shop": {
+      width = 91;
+      const x = page * 1702;
+      for (const y of [0, 1115]) panel([3369, 2195], [x, y, x + 1667, y + 1079], 0, 100, y ? height + 2 : 0);
+      break;
+    }
+    case "campaign": {
+      const h = slide.stripHeight ?? 1546;
+      for (const x of [0, 2223]) panel([4416, h], [x, 0, x + 2193, h], 0, 100, x ? height + 2 : 0);
+      break;
+    }
     case "stories":
-      for (const x of [0, 2236]) panel([4420, 2179], [x, 0, x + 2184, 2179]);
-      height += gap;
+      width = 90.5;
+      for (const x of [0, 2236]) panel([4420, 2179], [x, 0, x + 2184, 2179], 0, 100, x ? height + 2 : 0);
       break;
     case "reader":
-      panel([4284, 1815], [0, 0, 1695, 1815]);
-      panel([4284, 1815], [1725, 0, 4284, 1815]);
-      height += gap;
-      break;
-    case "site":
-      // Keep the entire webpage and a little of the forest on both sides.
-      panel([2400, 1180], [694, 0, 1650, 1180], bleed);
+      width = 90.5;
+      for (const x of [0, 1725, 3450]) {
+        const end = Math.min(x + 1695, 4284);
+        panel([4284, 1815], [x, 0, end, 1815], (x / 1725 - page) * 102.5 + (x === 3450 ? 25 : 0), (end - x) / 16.95, 0);
+      }
       break;
     case "book":
+      width = 90.5;
       panel([4419, 2233], [0, 0, 2184, 1415]);
-      panel([4419, 2233], [2227, 0, 4419, 2233]);
-      height += gap;
+      panel([4419, 2233], [2227, 0, 4419, 2233], 0, 100, height + 2);
       break;
+    case "site": {
+      const forest = photo();
+      forest.alt = "";
+      forest.style.objectPosition = "left center";
+      sheet.prepend(forest);
+      width = 90.5;
+      panel([2400, 1180], [786, 152, 1560, 1026]);
+      break;
+    }
   }
-  frame.style.setProperty("--sheet-ratio", 100 / height);
+  group.style.cssText = `width:min(${width}vw, ${10000 / height}vh);aspect-ratio:100/${height}`;
   return sheet;
 }
 
@@ -302,7 +326,9 @@ function prepareFrameInteractions(frame, slide) {
     [data-mobile-crop] img { object-fit: cover; }
     .phone-sheet { position: absolute; inset: 0; overflow: hidden; }
     .phone-sheet > img { inset: 0; width: 100%; height: 100%; }
-    .phone-sheet > div { position: absolute; overflow: hidden; }
+    .phone-sheet:not([hidden]) { display: grid; place-items: center; }
+    .phone-sheet > div { position: relative; container-type: inline-size; }
+    .phone-sheet > div > div { position: absolute; overflow: hidden; }
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
     [data-phone-layout] { display: none; }
     /* Some exports leave the old number column outside their grouped menu. */
@@ -329,18 +355,23 @@ function prepareFrameInteractions(frame, slide) {
   let sheet;
   const fit = () => {
     const mobile = mobileGallery.matches;
-    const photo = mobile && slide.focus != null;
+    const page = portraitPhone.matches ? Number(frame.dataset.page || 0) : 0;
+    const paired = portraitPhone.matches && slide.sheet === "pair" && page === 1;
+    const photo = mobile && (slide.focus != null || paired ||
+      (portraitPhone.matches && slide.sheet === "site") || (slide.sheet === "studio" && page === 1));
     const panels = portraitPhone.matches && !!slide.sheet;
     const useSheet = photo || panels;
-    if (useSheet && !sheet) {
-      sheet = createPhoneLayout(frame, slide, root);
+    if (useSheet && sheet?.dataset.page !== String(page)) {
+      sheet?.remove();
+      sheet = createPhoneLayout(frame, slide, root, page);
+      sheet.dataset.page = page;
       frameDocument.body.append(sheet);
     }
     if (sheet) sheet.hidden = !useSheet;
     root.toggleAttribute("data-phone-layout", useSheet);
     frame.toggleAttribute("data-photo", photo);
     frame.toggleAttribute("data-sheet", panels);
-    frame.toggleAttribute("data-reader", panels && slide.sheet === "reader");
+
     root.toggleAttribute("data-mobile-crop", mobile);
     // Scale uniformly: show the whole work on phones, keep the desktop crop.
     const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
@@ -468,7 +499,8 @@ function prepareFrame(project, index) {
   return entry;
 }
 
-function renderFrame(index = 0) {
+function renderFrame(index = 0, page = 0) {
+  phonePage = page;
   const project = activeProject();
   if (!project?.frames?.length) return;
   frameIndex = (index + project.frames.length) % project.frames.length;
@@ -485,6 +517,10 @@ function renderFrame(index = 0) {
       visibleEntry.frame.setAttribute("aria-hidden", "true");
     }
     visibleEntry = entry;
+    if (Number(entry.frame.dataset.page || 0) !== page) {
+      entry.frame.dataset.page = page;
+      entry.fit();
+    }
     entry.frame.classList.add("is-ready");
     entry.frame.removeAttribute("aria-hidden");
     galleryCopy.replaceChildren(...entry.copy);
@@ -609,12 +645,12 @@ stageArt.addEventListener("touchend", (event) => {
   const dy = end.clientY - start.clientY;
   if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
   event.preventDefault(); // Don't also advance on a synthesized tap.
-  renderFrame(frameIndex + (dx < 0 ? 1 : -1));
+  advanceFrame(dx < 0 ? 1 : -1);
 }, { passive: false });
 
 stageArt.addEventListener("click", () => {
   if (!activeSlug) return;
-  renderFrame(frameIndex + 1);
+  advanceFrame(1);
 });
 
 window.addEventListener("message", (event) => {
@@ -624,11 +660,11 @@ window.addEventListener("message", (event) => {
   if (!message || message.source !== "agne-figma-frame") return;
 
   if (message.type === "next") {
-    renderFrame(frameIndex + 1);
+    advanceFrame(1);
     return;
   }
   if (message.type === "previous") {
-    renderFrame(frameIndex - 1);
+    advanceFrame(-1);
     return;
   }
   if (message.type === "about") {
@@ -666,8 +702,8 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (!activeSlug || !infoView.hidden) return;
-  if (event.key === "ArrowLeft") renderFrame(frameIndex - 1);
-  if (event.key === "ArrowRight") renderFrame(frameIndex + 1);
+  if (event.key === "ArrowLeft") advanceFrame(-1);
+  if (event.key === "ArrowRight") advanceFrame(1);
   if (event.key === "Escape") returnToIndex();
 });
 

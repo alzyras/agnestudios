@@ -240,8 +240,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   }
   /* The menu floats above the image; only its controls intercept taps. */
   .stage {
-    --project-list-top: max(12px, env(safe-area-inset-top));
-    --project-row-height: 20px;
+    --project-list-top: max(28px, env(safe-area-inset-top));
+    --project-row-height: 19px;
     --list-space: calc(var(--project-list-bottom) + 12px);
     --menu-height: calc(var(--list-space) + var(--nav-height));
     -webkit-tap-highlight-color: transparent;
@@ -271,8 +271,9 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
     font: inherit;
   }
   .about-link { text-align: right; }
+  .stage { --gutter: 4.5vw; --mobile-type: 400 12px/14px Arial, Helvetica, sans-serif; }
   .project-row { align-items: center; font: inherit; }
-  .project-line { grid-template-columns: clamp(36px, 12%, 64px) 1fr; }
+  .project-line { grid-template-columns: clamp(48px, 16.7vw, 78px) 1fr; }
   .project-date, .project-description, .gallery-copy { display: none; }
 
   .stage-art, .stage-art[data-has-copy] {
@@ -296,15 +297,14 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   }
   .stage-art .project-frame[data-sheet] {
     --phone-width: none;
-    --phone-ratio: var(--sheet-ratio);
+    --phone-ratio: auto;
+    --phone-height: calc(100dvh - var(--menu-height));
   }
   /* Keep the edges of editorial spreads clear of both menus. */
   .stage-art .project-frame.is-ready:not([data-photo]) {
     margin-block: var(--list-space) var(--nav-height);
   }
-  .stage-art .project-frame[data-reader] {
-    --phone-width: calc((100dvh - var(--menu-height)) * var(--sheet-ratio));
-  }
+  .stage-art .project-frame[data-sheet][data-photo] { --phone-height: 100dvh; }
 
   .about-page { padding: 24px var(--gutter) calc(var(--nav-height) + 24px); font-size: 13px; line-height: 1.4; }
   .about-header {
