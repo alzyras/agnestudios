@@ -7,10 +7,10 @@
     <meta name="description" content="Agne Studios — independent design for thoughtful brands, digital experiences and visual stories." />
     <link rel="icon" href="data:," />
     <title>agne studios — independent design studio</title>
-    <link rel="stylesheet" href="styles.css?v=20261217.4" />
+    <link rel="stylesheet" href="styles.css?v=20261217.5" />
     <meta name="referrer" content="strict-origin" />
-    <script src="analytics.js?v=4" defer></script>
-    <script src="app.js?v=20261217.6" defer></script>
+    <script src="analytics.js?v=5" defer></script>
+    <script src="app.js?v=20261217.7" defer></script>
   </head>
   <body>
     <main id="home" class="home" aria-label="Agne Studios portfolio">
@@ -89,9 +89,23 @@
                 <ul><li>Editorial Design</li><li>Packaging</li><li>Print Collateral</li><li>Marketing Materials</li></ul>
               </div>
             </section>
+            <button type="button" class="analytics-settings" data-analytics-settings hidden>Privacy settings</button>
           </article>
         </div>
       </div>
     </section>
+    <dialog id="analytics-panel" class="analytics-panel" aria-labelledby="analytics-title" aria-describedby="analytics-summary">
+      <h2 id="analytics-title">Analytics cookies</h2>
+      <p id="analytics-summary">With your permission, Agne Studios uses Google Analytics to measure visits and how people browse the portfolio. Change your choice in About → Privacy settings.</p>
+      <details>
+        <summary>What we measure</summary>
+        <p>Google Analytics measures traffic sources, approximate location, device and browser details, project and gallery views, scrolling, and which contact option people click. Analytics cookies are set for up to six months.</p>
+        <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses this data</a></p>
+      </details>
+      <form class="analytics-actions">
+        <button type="submit" value="decline">Decline</button>
+        <button type="submit" value="allow">Allow analytics</button>
+      </form>
+    </dialog>
   </body>
 </html>
