@@ -1,5 +1,5 @@
 const ARTBOARD = { x: 0, y: 0, width: 1512, height: 982 };
-const GALLERY_VERSION = "20261217.6";
+const GALLERY_VERSION = "20261217.9";
 
 // On phones, focus is the horizontal object-position (%) for full-bleed photos.
 // Editorial sheets keep their individual panels intact.
@@ -43,7 +43,7 @@ const projects = [
       { file: "sadria-metals-2.html", sheet: "pair" },
       { file: "sadria-metals-3.html", focus: 50 },
       { file: "sadria-metals-4.html", sheet: "pair" },
-      { file: "sadria-metals-5.html", focus: 39 },
+      { file: "sadria-metals-5.html", focus: 60 },
       { file: "sadria-metals-6.html", focus: 50 },
       { file: "sadria-metals-7.html" },
     ],
@@ -243,9 +243,12 @@ function createPhoneLayout(frame, slide, root, page) {
     return image;
   }
   if (slide.focus != null || (slide.sheet === "pair" && page)) {
-    const image = photo(slide.sheet === "pair" ? 1 : 0);
+    // Keep art-directed sources responsive when the phone rotates.
+    const picture = sources[0].closest("picture")?.cloneNode(true);
+    const image = picture ? picture.querySelector("img") : photo(slide.sheet === "pair" ? 1 : 0);
+    if (picture) image.removeAttribute("style");
     image.style.objectPosition = `${slide.focus ?? 50}% center`;
-    sheet.append(image);
+    sheet.append(picture ?? image);
     return sheet;
   }
 
@@ -345,7 +348,7 @@ function prepareFrameInteractions(frame, slide) {
     [data-mobile-crop] img { object-fit: cover; }
     .phone-sheet { position: absolute; inset: 0; overflow: hidden; }
     .phone-sheet[data-covers] img { object-fit: contain; }
-    .phone-sheet > img { inset: 0; width: 100%; height: 100%; }
+    .phone-sheet > img, .phone-sheet > picture > img { inset: 0; width: 100%; height: 100%; }
     .phone-sheet:not([hidden]) { display: grid; place-items: center; }
     .phone-sheet > div { position: relative; container-type: inline-size; }
     .phone-sheet > div > div { position: absolute; overflow: hidden; }
