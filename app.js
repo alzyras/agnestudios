@@ -5,6 +5,19 @@ const GALLERY_VERSION = "20261217.9";
 // Editorial sheets keep their individual panels intact.
 const projects = [
   {
+    slug: "elle",
+    name: "ELLE",
+    date: "2026",
+    location: "Vilnius",
+    description: "editorial design & layout",
+    frames: [
+      { file: "elle-1.html", sheet: "cover" },
+      { file: "elle-2.html", sheet: "editorial", pages: 2 },
+      { file: "elle-3.html", sheet: "cover" },
+      { file: "elle-4.html", sheet: "editorial", pages: 2 },
+    ],
+  },
+  {
     slug: "amourlinen",
     name: "AmourLinen",
     date: "2025-2026",
@@ -252,8 +265,14 @@ function createPhoneLayout(frame, slide, root, page) {
     return sheet;
   }
 
+  if (slide.sheet === "cover") {
+    sheet.classList.add("single-cover");
+    sheet.append(photo());
+    return sheet;
+  }
+
   // Keep the entire magazine spread on one moving surface, including its gutter.
-  if (["covers", "feature", "spread"].includes(slide.sheet)) {
+  if (["covers", "feature", "spread", "editorial"].includes(slide.sheet)) {
     const strip = doc.createElement("div");
     strip.className = "magazine-strip";
     if (slide.sheet === "covers") {
@@ -263,7 +282,8 @@ function createPhoneLayout(frame, slide, root, page) {
       const image = photo();
       const aspect = sources[0].naturalWidth / sources[0].naturalHeight || 1512 / 982;
       // A single, consistent scale on both sides, including the unequal feature pages.
-      strip.style.width = `min(200vw, ${aspect * 100}vh)`;
+      const width = slide.sheet === "editorial" ? 180 : 200;
+      strip.style.width = `min(${width}vw, ${aspect * 100}vh)`;
       strip.append(image);
     }
     sheet.append(strip);
@@ -359,6 +379,7 @@ function prepareFrameInteractions(frame, slide) {
     .phone-sheet > div { position: relative; container-type: inline-size; }
     .phone-sheet > div > div { position: absolute; overflow: hidden; }
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
+    .phone-sheet.single-cover > img { inset: 0 4%; width: 92%; object-fit: contain; }
     .phone-sheet > .magazine-strip {
       display: flex; justify-self: start; width: 200vw; min-width: 100vw; height: 100%;
       transform: translate3d(var(--drag, 0px), 0, 0);
@@ -433,7 +454,8 @@ function prepareFrameInteractions(frame, slide) {
 
     root.toggleAttribute("data-mobile-crop", mobile);
     // Scale uniformly: show the whole work on phones, keep the desktop crop.
-    const scale = mobile ? frameWindow.innerWidth / artwork.width : Math.max(
+    const fitBoard = ["cover", "editorial"].includes(slide.sheet) ? Math.min : Math.max;
+    const scale = mobile ? frameWindow.innerWidth / artwork.width : fitBoard(
       frameWindow.innerWidth / ARTBOARD.width,
       frameWindow.innerHeight / ARTBOARD.height,
     );
@@ -744,7 +766,7 @@ stageArt.addEventListener("touchstart", (event) => {
     ? event.touches[0] : null;
 }, { passive: true });
 stageArt.addEventListener("touchmove", (event) => {
-  if (!swipeStart || !portraitPhone.matches || activeSlug !== "lamu-slenis" ||
+  if (!swipeStart || !portraitPhone.matches ||
       event.touches.length !== 1 || window.visualViewport?.scale > 1) return;
   const dx = event.touches[0].clientX - swipeStart.clientX;
   const dy = event.touches[0].clientY - swipeStart.clientY;
