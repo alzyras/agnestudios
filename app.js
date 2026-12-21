@@ -215,7 +215,7 @@ function mobileArtworkBounds(root) {
 // Keep desktop frame numbers stable for direct links and rotation.
 const portraitPhone = window.matchMedia("(max-width: 600px) and (orientation: portrait)");
 const phoneOrder = {
-  "sadria-metals": [[0], [0, 1], [1, 0], [1, 1], [2], [3, 0], [3, 1], [5], [4], [6]],
+  "sadria-metals": [[0], [1, 0], [1, 1], [2], [3, 0], [3, 1], [5], [4], [6]],
 };
 let phonePage = 0;
 
@@ -279,14 +279,9 @@ function createPhoneLayout(frame, slide, root, page) {
       panel([3244, 2107], [page * 1622, 0, (page + 1) * 1622, 2107]);
       break;
     case "studio":
-      if (page) {
-        const image = photo();
-        image.style.cssText = "width:100vh;height:100vw;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)";
-        sheet.replaceChildren(image);
-        return sheet;
-      }
-      panel([16, 9]);
-      break;
+      sheet.classList.add("studio");
+      sheet.replaceChildren(photo());
+      return sheet;
     case "pair":
       panel([1554, 2155]);
       break;
@@ -361,11 +356,10 @@ function prepareFrameInteractions(frame, slide) {
       pointer-events: none; opacity: 0; transition: opacity 320ms ease;
     }
     .campaign-film.playing { opacity: 1; }
-    .phone-sheet:not([hidden]) ~ .campaign-film {
-      height: 56.25vw; top: 50%; transform: translateY(-50%);
-    }
-    .phone-sheet[data-page="1"]:not([hidden]) ~ .campaign-film {
-      width: 100vh; height: 100vw; left: 50%; transform: translate(-50%, -50%) rotate(90deg);
+    .phone-sheet.studio > img,
+    .phone-sheet.studio:not([hidden]) ~ .campaign-film {
+      width: 100vh; height: 100vw; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
     }
     /* Some exports leave the old number column outside their grouped menu. */
     p[class~="left-[20px]"][class~="w-[7px]"] { display: none; }
@@ -400,7 +394,7 @@ function prepareFrameInteractions(frame, slide) {
     const page = portraitPhone.matches ? Number(frame.dataset.page || 0) : 0;
     const paired = portraitPhone.matches && slide.sheet === "pair" && page === 1;
     const photo = mobile && (slide.focus != null || paired ||
-      (portraitPhone.matches && slide.sheet === "site") || (slide.sheet === "studio" && page === 1));
+      (portraitPhone.matches && (slide.sheet === "site" || slide.sheet === "studio")));
     const panels = portraitPhone.matches && !!slide.sheet;
     const useSheet = photo || panels;
     if (useSheet && sheet?.dataset.page !== String(page)) {
