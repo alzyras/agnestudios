@@ -276,6 +276,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline
   .project-line { grid-template-columns: clamp(48px, 16.7vw, 78px) 1fr; }
   .project-date, .project-description, .project-location, .gallery-copy { display: none; }
 
+  .stage[data-project="elle"] .stage-art,
   .stage[data-project="lamu-slenis"] .stage-art { touch-action: pan-y pinch-zoom; }
   .stage-art, .stage-art[data-has-copy] {
     --copy-stacked: 1;

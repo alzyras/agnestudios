@@ -282,7 +282,7 @@ function createPhoneLayout(frame, slide, root, page) {
       const image = photo();
       const aspect = sources[0].naturalWidth / sources[0].naturalHeight || 1512 / 982;
       // A single, consistent scale on both sides, including the unequal feature pages.
-      const width = slide.sheet === "editorial" ? 180 : 200;
+      const width = slide.sheet === "editorial" ? 166 : 200;
       strip.style.width = `min(${width}vw, ${aspect * 100}vh)`;
       strip.append(image);
     }
