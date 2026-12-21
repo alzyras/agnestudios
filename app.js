@@ -252,6 +252,24 @@ function createPhoneLayout(frame, slide, root, page) {
     return sheet;
   }
 
+  // Keep the entire magazine spread on one moving surface, including its gutter.
+  if (["covers", "feature", "spread"].includes(slide.sheet)) {
+    const strip = doc.createElement("div");
+    strip.className = "magazine-strip";
+    if (slide.sheet === "covers") {
+      strip.classList.add("magazine-covers");
+      strip.append(photo(1), photo(0));
+    } else {
+      const image = photo();
+      const aspect = sources[0].naturalWidth / sources[0].naturalHeight || 1512 / 982;
+      // A single, consistent scale on both sides, including the unequal feature pages.
+      strip.style.width = `min(200vw, ${aspect * 100}vh)`;
+      strip.append(image);
+    }
+    sheet.append(strip);
+    return sheet;
+  }
+
   // Crop in source coordinates. Each group scales uniformly to the space
   // between the two menus, even on shorter phones.
   const group = doc.createElement("div");
@@ -270,17 +288,6 @@ function createPhoneLayout(frame, slide, root, page) {
   }
   let width = 100;
   switch (slide.sheet) {
-    case "covers":
-      sheet.dataset.covers = "";
-      width = 85;
-      panel([2480, 3155], undefined, 0, 100, 0, 1 - page);
-      break;
-    case "feature":
-      panel([3400, 2208], page ? [1829, 0, 3400, 2208] : [0, 0, 1829, 2208]);
-      break;
-    case "spread":
-      panel([3244, 2107], [page * 1622, 0, (page + 1) * 1622, 2107]);
-      break;
     case "studio":
       sheet.classList.add("studio");
       sheet.replaceChildren(photo());
@@ -347,12 +354,23 @@ function prepareFrameInteractions(frame, slide) {
     img { -webkit-user-drag: none; }
     [data-mobile-crop] img { object-fit: cover; }
     .phone-sheet { position: absolute; inset: 0; overflow: hidden; }
-    .phone-sheet[data-covers] img { object-fit: contain; }
     .phone-sheet > img, .phone-sheet > picture > img { inset: 0; width: 100%; height: 100%; }
     .phone-sheet:not([hidden]) { display: grid; place-items: center; }
     .phone-sheet > div { position: relative; container-type: inline-size; }
     .phone-sheet > div > div { position: absolute; overflow: hidden; }
     .phone-sheet img { position: absolute; display: block; max-width: none; object-fit: cover; }
+    .phone-sheet > .magazine-strip {
+      display: flex; justify-self: start; width: 200vw; min-width: 100vw; height: 100%;
+      transform: translate3d(var(--drag, 0px), 0, 0);
+      transition: transform 320ms cubic-bezier(.22,.75,.22,1);
+    }
+    .phone-sheet[data-page="1"] > .magazine-strip {
+      transform: translate3d(calc(100vw - 100% + var(--drag, 0px)), 0, 0);
+    }
+    .phone-sheet .magazine-strip img { position: static; width: 100%; height: 100%; object-fit: contain; }
+    .phone-sheet .magazine-covers img { flex: none; width: 85vw; margin-inline: 7.5vw; }
+    .phone-sheet .magazine-strip.dragging { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .phone-sheet .magazine-strip { transition: none; } }
     [data-phone-layout] { display: none; }
     .campaign-film {
       position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover;
@@ -400,7 +418,9 @@ function prepareFrameInteractions(frame, slide) {
       (portraitPhone.matches && (slide.sheet === "site" || slide.sheet === "studio")));
     const panels = portraitPhone.matches && !!slide.sheet;
     const useSheet = photo || panels;
-    if (useSheet && sheet?.dataset.page !== String(page)) {
+    if (useSheet && sheet?.querySelector(".magazine-strip")) {
+      sheet.dataset.page = page;
+    } else if (useSheet && sheet?.dataset.page !== String(page)) {
       sheet?.remove();
       sheet = createPhoneLayout(frame, slide, root, page);
       sheet.dataset.page = page;
@@ -706,11 +726,41 @@ list.addEventListener("click", (event) => {
 // Keep native scrolling, pinch zoom and text selection. Only a deliberate
 // horizontal swipe on the artwork changes slides.
 let swipeStart = null;
+let dragStrip = null;
+
+function releaseStrip() {
+  dragStrip?.classList.remove("dragging");
+  dragStrip?.style.removeProperty("--drag");
+  dragStrip = null;
+}
+
+stageArt.addEventListener("touchcancel", () => {
+  swipeStart = null;
+  releaseStrip();
+});
 stageArt.addEventListener("touchstart", (event) => {
+  releaseStrip();
   swipeStart = mobileGallery.matches && event.touches.length === 1
     ? event.touches[0] : null;
 }, { passive: true });
+stageArt.addEventListener("touchmove", (event) => {
+  if (!swipeStart || !portraitPhone.matches || activeSlug !== "lamu-slenis" ||
+      event.touches.length !== 1 || window.visualViewport?.scale > 1) return;
+  const dx = event.touches[0].clientX - swipeStart.clientX;
+  const dy = event.touches[0].clientY - swipeStart.clientY;
+  if (!dragStrip) {
+    if (Math.abs(dx) < 5 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    dragStrip = visibleEntry?.frame.contentDocument.querySelector(".magazine-strip");
+    if (!dragStrip) return;
+    dragStrip.classList.add("dragging");
+  }
+  const distance = dragStrip.offsetWidth - visibleEntry.frame.clientWidth;
+  const offset = phonePage ? Math.min(distance, Math.max(0, dx)) : Math.max(-distance, Math.min(0, dx));
+  dragStrip.style.setProperty("--drag", `${offset}px`);
+}, { passive: true });
+
 stageArt.addEventListener("touchend", (event) => {
+  releaseStrip();
   const start = swipeStart;
   swipeStart = null;
   if (!start || event.touches.length || window.visualViewport?.scale > 1) return;
@@ -784,6 +834,8 @@ window.addEventListener("keydown", (event) => {
 
 // WebKit can deliver the iframe resize before the parent changes orientation.
 portraitPhone.addEventListener("change", () => {
+  swipeStart = null;
+  releaseStrip();
   for (const entry of frameCache.values()) entry.fit?.();
 });
 
